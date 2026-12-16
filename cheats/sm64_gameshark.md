@@ -163,3 +163,39 @@ ROM, RAM = ROM + 0x80245000):
   running the old instructions for a short time. Emulators with a
   recompiler (dynarec) may not see the change; if the code does nothing,
   try an interpreter core.
+
+## Caps never run out
+
+**Codes:** `8125443C 1000`
+**Patch version:** see the entry with the same title in `sm64_hacks.md`
+**Recorded:** 2026-12-16 15:59:24
+
+**Mechanism:** `update_and_return_cap_flags()` (`src/game/mario.c`) counts the cap timer down
+when it is 60 or less, or when Mario is not reading or in a cannon. The
+machine code tests `capTimer <= 60` first and jumps to the countdown. If
+that is false, it compares the action with four values. The code makes the
+first of those compares always skip the countdown. So the timer never
+counts down while it is above 60.
+
+**Evidence:** The `beq` becomes `b` to the same place, just past
+`m->capTimer -= 1;`. Original and new instructions (read from the
+ROM, RAM = ROM + 0x80245000):
+
+```
+0x8025443c: 1181000f beq t4,at,0x8025447c => 1000000f b 0x8025447c
+```
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- The cap lasts until you collect a star that exits the course, die or
+  leave the level. The cap music keeps playing.
+- Small difference from the patch: once the timer is at 60 or less, it
+  counts down even while Mario is reading, as in the normal game. The
+  patch stops it there.
+- Changes instructions in `main`. The N64's instruction cache can keep
+  running the old instructions for a short time. Emulators with a
+  recompiler (dynarec) may not see the change; if the code does nothing,
+  try an interpreter core.
