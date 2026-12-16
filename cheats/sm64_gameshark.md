@@ -72,3 +72,34 @@ ROM, RAM = ROM + 0x80245000):
   running the old instructions for a short time. Emulators with a
   recompiler (dynarec) may not see the change; if the code does nothing,
   try an interpreter core.
+
+## Enemies do no damage
+
+**Codes:** `8124D964 0000`
+**Patch version:** see the entry with the same title in `sm64_hacks.md`
+**Recorded:** 2026-12-16 15:59:21
+
+**Mechanism:** `take_damage_from_interact_object()` (`src/game/interaction.c`) does
+`m->hurtCounter += 4 * damage;`. The `4 *` is a shift of the damage register.
+The code makes it shift the zero register instead, so it adds 0.
+
+**Evidence:** The next instructions add `t8` to `hurtCounter` (offset 0xB2) and
+store it. The function still returns the real damage, so knockback is as
+before. Original and new instructions (read from the
+ROM, RAM = ROM + 0x80245000):
+
+```
+0x8024d964: 000ec080 sll t8,t6,0x2 => 0000c080 sll t8,zero,0x2
+```
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Fall damage, lava, flames, drowning and falling out of the level still
+  hurt or kill Mario.
+- Changes instructions in `main`. The N64's instruction cache can keep
+  running the old instructions for a short time. Emulators with a
+  recompiler (dynarec) may not see the change; if the code does nothing,
+  try an interpreter core.
