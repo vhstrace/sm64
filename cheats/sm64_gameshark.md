@@ -38,3 +38,37 @@ ROM, RAM = ROM + 0x80245000):
   running the old instructions for a short time. Emulators with a
   recompiler (dynarec) may not see the change; if the code does nothing,
   try an interpreter core.
+
+## Mario never loses a life
+
+**Codes:** `81259CA6 0000` + `81259D36 0000` + `81259DC2 0000` + `81259F7A 0000` (use all 4)
+**Patch version:** see the entry with the same title in `sm64_hacks.md`
+**Recorded:** 2026-12-16 15:59:20
+
+**Mechanism:** The four death-exit actions in `src/game/mario_actions_cutscene.c` do
+`m->numLives--;`. The code changes each `-1` to `0`, so the same life count
+is stored back.
+
+**Evidence:** One line each for `act_death_exit`, `act_unused_death_exit`,
+`act_falling_death_exit` and `act_special_death_exit`. Those are the only
+`numLives--` lines in `src/`. Original and new instructions (read from the
+ROM, RAM = ROM + 0x80245000):
+
+```
+0x80259ca4: 254bffff addiu t3,t2,-1 => 254b0000 addiu t3,t2,0
+0x80259d34: 2719ffff addiu t9,t8,-1 => 27190000 addiu t9,t8,0
+0x80259dc0: 2719ffff addiu t9,t8,-1 => 27190000 addiu t9,t8,0
+0x80259f78: 25cfffff addiu t7,t6,-1 => 25cf0000 addiu t7,t6,0
+```
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Mario still dies and is thrown out of the course. Only the life count
+  is kept, so game over can no longer happen.
+- Changes instructions in `main`. The N64's instruction cache can keep
+  running the old instructions for a short time. Emulators with a
+  recompiler (dynarec) may not see the change; if the code does nothing,
+  try an interpreter core.
