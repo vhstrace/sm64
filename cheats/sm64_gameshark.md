@@ -132,3 +132,34 @@ ROM, RAM = ROM + 0x80245000):
   running the old instructions for a short time. Emulators with a
   recompiler (dynarec) may not see the change; if the code does nothing,
   try an interpreter core.
+
+## The Metal and Vanish Caps last four times as long
+
+**Codes:** `8124FBF2 0960` + `8124FC0A 0960` (use both)
+**Patch version:** see the entry with the same title in `sm64_hacks.md`
+**Recorded:** 2026-12-16 15:59:23
+
+**Mechanism:** `interact_cap()` (`src/game/interaction.c`) does `capTime = 600;` for each of
+these caps. The code makes both 2400 (0x960), which is 80 seconds.
+
+**Evidence:** The first line is the branch for cap flag 2 (`MARIO_VANISH_CAP`), the
+second for flag 4 (`MARIO_METAL_CAP`). Each line also works by itself, for
+only that cap. Original and new instructions (read from the
+ROM, RAM = ROM + 0x80245000):
+
+```
+0x8024fbf0: 24080258 li t0,600 => 24080960 li t0,2400
+0x8024fc08: 240a0258 li t2,600 => 240a0960 li t2,2400
+```
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Only caps taken from a block. Caps that Mario starts a level with are
+  not changed.
+- Changes instructions in `main`. The N64's instruction cache can keep
+  running the old instructions for a short time. Emulators with a
+  recompiler (dynarec) may not see the change; if the code does nothing,
+  try an interpreter core.
