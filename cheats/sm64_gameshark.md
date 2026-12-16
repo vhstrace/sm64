@@ -339,3 +339,32 @@ ROM, RAM = ROM + 0x80245000):
   running the old instructions for a short time. Emulators with a
   recompiler (dynarec) may not see the change; if the code does nothing,
   try an interpreter core.
+
+## The castle grounds cannon grate is always open
+
+**Codes:** `812F0A14 1400`
+**Patch version:** see the entry with the same title in `sm64_hacks.md`
+**Recorded:** 2026-12-16 15:59:29
+
+**Mechanism:** `bhv_castle_cannon_grate_init()`
+(`src/game/behaviors/castle_cannon_grate.inc.c`) removes the grate when the
+file has 120 stars. The code makes the branch that skips this never
+taken.
+
+**Evidence:** This is the only test in the function. Original and new instructions (read from the
+ROM, RAM = ROM + 0x80245000):
+
+```
+0x802f0a14: 14200004 bnez at,0x802f0a28 => 14000004 bnez zero,0x802f0a28
+```
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Turn the code on before you enter the castle grounds.
+- Changes instructions in `main`. The N64's instruction cache can keep
+  running the old instructions for a short time. Emulators with a
+  recompiler (dynarec) may not see the change; if the code does nothing,
+  try an interpreter core.
