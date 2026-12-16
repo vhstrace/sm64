@@ -368,3 +368,35 @@ ROM, RAM = ROM + 0x80245000):
   running the old instructions for a short time. Emulators with a
   recompiler (dynarec) may not see the change; if the code does nothing,
   try an interpreter core.
+
+## MIPS appears with no stars
+
+**Codes:** `812F84CC 1400` + `812F8524 1400` (use both)
+**Patch version:** see the entry with the same title in `sm64_hacks.md`
+**Recorded:** 2026-12-16 15:59:30
+
+**Mechanism:** `bhv_mips_init()` (`src/game/behaviors/mips.inc.c`) needs 15 stars for MIPS's
+first star and 50 for his second. The code makes both "not enough stars"
+branches never taken.
+
+**Evidence:** The tests for stars already collected from MIPS are unchanged, so he
+gives the first star, then the second, then stays away. Original and new instructions (read from the
+ROM, RAM = ROM + 0x80245000):
+
+```
+0x802f84cc: 1420000e bnez at,0x802f8508 => 1400000e bnez zero,0x802f8508
+0x802f8524: 1420000f bnez at,0x802f8564 => 1400000f bnez zero,0x802f8564
+```
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- MIPS is in the castle basement, so you still need the first Bowser
+  key to reach him.
+- Turn the code on before you enter the basement.
+- Changes instructions in `main`. The N64's instruction cache can keep
+  running the old instructions for a short time. Emulators with a
+  recompiler (dynarec) may not see the change; if the code does nothing,
+  try an interpreter core.
