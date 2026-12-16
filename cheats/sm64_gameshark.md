@@ -272,3 +272,40 @@ ROM, RAM = ROM + 0x80245000):
   running the old instructions for a short time. Emulators with a
   recompiler (dynarec) may not see the change; if the code does nothing,
   try an interpreter core.
+
+## Star doors and the endless stairs need no stars
+
+**Codes:** `8124E498 1400` + `8124A3AC 1400` + `812490B4 1000` (use all 3)
+**Patch version:** see the entry with the same title in `sm64_hacks.md`
+**Recorded:** 2026-12-16 15:59:27
+
+**Mechanism:** Three star tests always pass:
+
+- `play_infinite_stairs_music()` (`src/game/sound_init.c`): the stairs music
+  test (`numStars < 70`) always skips the music.
+- `check_instant_warp()` (`src/game/level_update.c`): the stairs' warp-back
+  test (`>= 70`) always returns, so the stairs end.
+- `interact_door()` (`src/game/interaction.c`): the branch to the "you need
+  more stars" part is never taken.
+
+**Evidence:** `bnez at` becomes `bne zero,zero`, which is never true, and `beqz at`
+becomes a plain branch. Original and new instructions (read from the
+ROM, RAM = ROM + 0x80245000):
+
+```
+0x802490b4: 10200015 beqz at,0x8024910c => 10000015 b 0x8024910c
+0x8024a3ac: 14200003 bnez at,0x8024a3bc => 14000003 bnez zero,0x8024a3bc
+0x8024e498: 14200031 bnez at,0x8024e560 => 14000031 bnez zero,0x8024e560
+```
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- The key doors still need the Bowser keys.
+- For only the star doors, use just `8124E498 1400`.
+- Changes instructions in `main`. The N64's instruction cache can keep
+  running the old instructions for a short time. Emulators with a
+  recompiler (dynarec) may not see the change; if the code does nothing,
+  try an interpreter core.
