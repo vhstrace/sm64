@@ -400,3 +400,34 @@ ROM, RAM = ROM + 0x80245000):
   running the old instructions for a short time. Emulators with a
   recompiler (dynarec) may not see the change; if the code does nothing,
   try an interpreter core.
+
+## Dialog pages turn instantly
+
+**Codes:** `812DA432 C100`
+**Patch version:** see the entry with the same title in `sm64_hacks.md`
+**Recorded:** 2026-12-16 15:59:31
+
+**Mechanism:** `render_dialog_entries()` (`src/game/ingame_menu.c`) scrolls the text by
+`linesPerBox * 2` each frame until it reaches `linesPerBox * 16`. The `* 2` is
+a shift by 1. The code makes it a shift by 4 (`* 16`), so the scroll is
+done in one frame.
+
+**Evidence:** The test after it uses `sll t2,t1,0x4` on the same value, so it is
+met right away. Original and new instructions (read from the
+ROM, RAM = ROM + 0x80245000):
+
+```
+0x802da430: 000fc040 sll t8,t7,0x1 => 000fc100 sll t8,t7,0x4
+```
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- The box still opens and closes at the normal speed, and you still
+  press A or B for each page.
+- Changes instructions in `main`. The N64's instruction cache can keep
+  running the old instructions for a short time. Emulators with a
+  recompiler (dynarec) may not see the change; if the code does nothing,
+  try an interpreter core.
