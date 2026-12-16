@@ -434,38 +434,35 @@ ROM, RAM = ROM + 0x80245000):
 
 ## Superhot mode: time moves only while the controller is active
 
-**Codes:** `8124B4A4 3C10` + `8124B4A6 8034` + `8124B4AC 8E10` + `8124B4AE AF9C` + `8124B4B4 95CF` + `8124B4B6 AFA0` + `8124B4B8 020F` + `8124B4BA 8025` + `8124B4BC 1200` + `8124B4BE 000C` + `8124B4D8 8318` + `8124B4DA B25E` + `8124B4E0 01F8` + `8124B4E2 C821` (use all 14)
+**Codes:** `8124B4B4 8DCF` + `8124B4B6 AF9C` + `8124B4B8 95C1` + `8124B4BA AFA0` + `8124B4BC 11E1` + `8124B4BE 000C` + `8124B4C8 81C1` + `8124B4CA B25E` (use all 8)
 **Patch version:** see the entry with the same title in `sm64_hacks.md`
 **Recorded:** 2026-12-16 15:59:32
 
 **Mechanism:** `play_mode_normal()` (`src/game/level_update.c`) counts the course timer and
 then calls `area_update_objects()`. The code skips both when controller 1
-has no button held and the stick is centered. There is room for this
-without new memory:
+has no button held and the stick is centered:
 
-- Two empty slots after the calls just before this load `stickMag` into `s0`.
-- The old `sTimerRunning` test becomes: load `buttonDown`, OR it into `s0`,
-  and jump past `area_update_objects()` if the result is 0.
-- The timer now adds `sTimerRunning` (0 or 1) instead of testing it and
-  adding 1. The result is the same.
+- The old `sTimerRunning` test (3 instructions) becomes: load `stickMag`,
+  load `buttonDown`, and jump past `area_update_objects()` if they are equal.
+  They can only be equal when both are 0.
+- The old test for the timer's limit (17999) becomes the `sTimerRunning`
+  test, so the timer still runs only when it should.
 
 **Evidence:** `gControllers[0]` is at 0x8033AF90 (map), and `gPlayer1Controller` always
-points to it (`game_init.c`). `stickMag` is at offset 0xC and `buttonDown` at
-0x10 (`struct Controller`). `adjust_analog_stick()` makes `stickMag` exactly
-0.0 (all bits 0) inside the dead zone, so testing the bits works.
-`sTimerRunning` is only ever `TRUE` or `FALSE`. The function saves and
-restores `s0`, and doesn't use it after this point. No branch from
-elsewhere lands inside the changed part. Original and new instructions (read from the
-ROM, RAM = ROM + 0x80245000):
+points to it (`game_init.c`). `stickMag` (`f32`) is at offset 0xC and
+`buttonDown` (`u16`) at 0x10 (`struct Controller`). `adjust_analog_stick()` makes
+`stickMag` exactly 0.0 (all bits 0) inside the dead zone, and 2.0 or more
+outside it. Those bits are 0x40000000 or more, and `buttonDown` is never
+above 0xFFFF. The old and new instructions were compared in a small
+simulation of this block (108 input cases below the timer limit): same
+results, apart from the skip. Original and new instructions (read from
+the ROM, RAM = ROM + 0x80245000):
 
 ```
-0x8024b4a4: 00000000 nop => 3c108034 lui s0,0x8034
-0x8024b4ac: 00000000 nop => 8e10af9c lw s0,-20580(s0)
-0x8024b4b4: 81ceb25e lb t6,-19874(t6) => 95cfafa0 lhu t7,-20576(t6)
-0x8024b4b8: 11c0000b beqz t6,0x8024b4e8 => 020f8025 or s0,s0,t7
-0x8024b4bc: 00000000 nop => 1200000c beqz s0,0x8024b4f0
-0x8024b4d8: 9718b26c lhu t8,-19860(t8) => 8318b25e lb t8,-19874(t8)
-0x8024b4e0: 27190001 addiu t9,t8,1 => 01f8c821 addu t9,t7,t8
+0x8024b4b4: 81ceb25e lb t6,-19874(t6) => 8dcfaf9c lw t7,-20580(t6)
+0x8024b4b8: 11c0000b beqz t6,0x8024b4e8 => 95c1afa0 lhu at,-20576(t6)
+0x8024b4bc: 00000000 nop => 11e1000c beq t7,at,0x8024b4f0
+0x8024b4c8: 29e1464f slti at,t7,17999 => 81c1b25e lb at,-19874(t6)
 ```
 
 **Revisions:** US (rev 0) only. Others not checked.
@@ -473,10 +470,12 @@ ROM, RAM = ROM + 0x80245000):
 **Caveats:**
 
 - Not tested.
-- All 14 lines are needed. With only some of them on, the game will
+- All 8 lines are needed. With only some of them on, the game will
   probably crash.
 - The camera, the HUD, warps and fades already started, the pause check,
   music and sound still run with no input.
+- The course timer no longer stops at its limit (about 10 minutes). It
+  keeps counting, and goes back to 0 after about 36 minutes.
 - Only controller 1 counts. A stick that drifts past the dead zone keeps
   time running.
 - The patch was tested by the user. This code was not.
