@@ -309,3 +309,33 @@ ROM, RAM = ROM + 0x80245000):
   running the old instructions for a short time. Emulators with a
   recompiler (dynarec) may not see the change; if the code does nothing,
   try an interpreter core.
+
+## Yoshi is on the castle roof without 120 stars
+
+**Codes:** `812F8EC8 1400`
+**Patch version:** see the entry with the same title in `sm64_hacks.md`
+**Recorded:** 2026-12-16 15:59:28
+
+**Mechanism:** `bhv_yoshi_init()` (`src/game/behaviors/yoshi.inc.c`) removes Yoshi when the
+file has less than 120 stars. The code makes that branch never taken.
+
+**Evidence:** The `sYoshiDead` test after it is unchanged, so Yoshi still leaves after
+you talk to him once, until you pick a file again. Original and new instructions (read from the
+ROM, RAM = ROM + 0x80245000):
+
+```
+0x802f8ec8: 14200006 bnez at,0x802f8ee4 => 14000006 bnez zero,0x802f8ee4
+```
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Turn the code on before you enter the castle grounds.
+- The cannon to the roof also needs 120 stars. Use "The castle grounds
+  cannon grate is always open" too, or fly up with the Wing Cap.
+- Changes instructions in `main`. The N64's instruction cache can keep
+  running the old instructions for a short time. Emulators with a
+  recompiler (dynarec) may not see the change; if the code does nothing,
+  try an interpreter core.
