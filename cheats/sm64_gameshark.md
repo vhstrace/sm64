@@ -199,3 +199,33 @@ ROM, RAM = ROM + 0x80245000):
   running the old instructions for a short time. Emulators with a
   recompiler (dynarec) may not see the change; if the code does nothing,
   try an interpreter core.
+
+## The 100-coin star appears at 50 coins
+
+**Codes:** `8124DBB2 0032` + `8124DBBE 0032` (use both)
+**Patch version:** see the entry with the same title in `sm64_hacks.md`
+**Recorded:** 2026-12-16 15:59:25
+
+**Mechanism:** `interact_coin()` (`src/game/interaction.c`) spawns the star when a coin takes
+the count from below 100 to 100 or more. The code changes both 100s to 50
+(0x32).
+
+**Evidence:** Both `slti` instructions are the two halves of that test. Use both
+lines. Original and new instructions (read from the
+ROM, RAM = ROM + 0x80245000):
+
+```
+0x8024dbb0: 29a10064 slti at,t5,100 => 29a10032 slti at,t5,50
+0x8024dbbc: 29610064 slti at,t3,100 => 29610032 slti at,t3,50
+```
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Reaching 100 coins no longer spawns a star.
+- Changes instructions in `main`. The N64's instruction cache can keep
+  running the old instructions for a short time. Emulators with a
+  recompiler (dynarec) may not see the change; if the code does nothing,
+  try an interpreter core.
