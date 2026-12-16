@@ -229,3 +229,46 @@ ROM, RAM = ROM + 0x80245000):
   running the old instructions for a short time. Emulators with a
   recompiler (dynarec) may not see the change; if the code does nothing,
   try an interpreter core.
+
+## Mario runs twice as fast
+
+**Codes:** `812652A0 4608` + `812652A2 4200` + `812652B4 460A` + `812652B6 5400` + `81265366 42AC` + `812653CE 4280` + `812653EA 4280` (use all 7)
+**Patch version:** see the entry with the same title in `sm64_hacks.md`
+**Recorded:** 2026-12-16 15:59:26
+
+**Mechanism:** `update_walking_speed()` (`src/game/mario_actions_moving.c`) sets
+`targetSpeed` to `intendedMag` or `maxTargetSpeed`, whichever is smaller. The
+patch doubles it, changes `43.0f` to `86.0f`, and raises the 48 cap to 64.
+The code does the same three things:
+
+- An empty slot after the compare now doubles `$f8` (`intendedMag`), which
+  the next branch stores.
+- In the other branch, the reload of `maxTargetSpeed` becomes
+  `$f16 = $f10 + $f10`, since `$f10` already holds it.
+- The constants change: 43.0 to 86.0, and 48.0 to 64.0 in two places (the
+  test and the store).
+
+**Evidence:** The compare (`c.lt.s $f8,$f10` at 0x8026529C) runs before the doubling, so
+it still compares the normal values. Original and new instructions (read from the
+ROM, RAM = ROM + 0x80245000):
+
+```
+0x802652a0: 00000000 nop => 46084200 add.s $f8,$f8,$f8
+0x802652b4: c7b0001c lwc1 $f16,28(sp) => 460a5400 add.s $f16,$f10,$f10
+0x80265364: 3c01422c lui at,0x422c => 3c0142ac lui at,0x42ac
+0x802653cc: 3c014240 lui at,0x4240 => 3c014280 lui at,0x4280
+0x802653e8: 3c014240 lui at,0x4240 => 3c014280 lui at,0x4280
+```
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Long jumps still cap at 48, so a long jump from a full run is slower
+  than the run.
+- The patch was tested by the user. This code was not.
+- Changes instructions in `main`. The N64's instruction cache can keep
+  running the old instructions for a short time. Emulators with a
+  recompiler (dynarec) may not see the change; if the code does nothing,
+  try an interpreter core.
