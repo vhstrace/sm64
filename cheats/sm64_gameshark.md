@@ -103,3 +103,32 @@ ROM, RAM = ROM + 0x80245000):
   running the old instructions for a short time. Emulators with a
   recompiler (dynarec) may not see the change; if the code does nothing,
   try an interpreter core.
+
+## The Wing Cap lasts four times as long
+
+**Codes:** `8124FC22 1C20`
+**Patch version:** see the entry with the same title in `sm64_hacks.md`
+**Recorded:** 2026-12-16 15:59:22
+
+**Mechanism:** `interact_cap()` (`src/game/interaction.c`) does `capTime = 1800;` for the
+Wing Cap. The code makes it 7200 (0x1C20), which is 4 minutes.
+
+**Evidence:** The `li t5,1800` is in the branch taken for cap flag 8
+(`MARIO_WING_CAP`). Original and new instructions (read from the
+ROM, RAM = ROM + 0x80245000):
+
+```
+0x8024fc20: 240d0708 li t5,1800 => 240d1c20 li t5,7200
+```
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Only caps taken from a block. The Wing Cap that Mario starts with in
+  Tower of the Wing Cap is not changed.
+- Changes instructions in `main`. The N64's instruction cache can keep
+  running the old instructions for a short time. Emulators with a
+  recompiler (dynarec) may not see the change; if the code does nothing,
+  try an interpreter core.
