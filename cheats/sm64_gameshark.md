@@ -484,3 +484,63 @@ ROM, RAM = ROM + 0x80245000):
   running the old instructions for a short time. Emulators with a
   recompiler (dynarec) may not see the change; if the code does nothing,
   try an interpreter core.
+
+## Level songs play on the wrong instruments
+
+**Codes:** `811D0376 0062` + `811D037A 0056` + `811D037C 0069` + `811D0380 005A` + `811D0382 005C` + `811D0384 0060` + `811D0388 0064` (use all 7)
+**Patch version:** see the entry with the same title in `sm64_hacks.md`
+**Recorded:** 2026-12-16 15:59:33
+
+**Mechanism:** `gAlBankSets` is a table in RAM that picks the instrument banks for each
+track number. The patch moves the songs and leaves this table alone. That
+would take more than 20 GameShark lines. This code does it the other way
+around: the songs stay, and the 7 main level tracks swap instrument banks.
+Each line writes one table entry.
+
+| Track number and song | Now uses the instruments of |
+|---|---|
+| 03 grass | 09 slide |
+| 05 water | 03 grass |
+| 06 hot | 0C underground |
+| 08 snow | 05 water |
+| 09 slide | 06 hot |
+| 0A spooky | 08 snow |
+| 0C underground | 0A spooky |
+
+Each song gets the same wrong instruments as in the patch. The difference
+is that each level keeps its own song.
+
+**Evidence:** The table address is worked out, not read from a running game.
+`audio_init()` (`src/audio/load.c`) always makes the same allocations from
+`gAudioInitPool`, which starts at `gAudioHeap` (0x801CE000, map): three 0xA00
+audio buffers, then 0x120, 0x1D0, 0x140 and 0x140 bytes. That puts
+`gAlBankSets` at 0x801D0370. Its end (0x801D0470) is inside the pool (it ends
+at 0x801D0500), and nothing clears the pool later. Entries are 2 bytes, at
+0x801D0370 + 2 * track. The values are from the table in the ROM
+(0x7CC620):
+
+```
+track 03: 0056 (bank 22)      => 0062
+track 05: 005a (bank 13)      => 0056
+track 06: 005c (bank 0F)      => 0069
+track 08: 0060 (bank 0B)      => 005a
+track 09: 0062 (bank 0D)      => 005c
+track 0A: 0064 (banks 21, 10) => 0060
+track 0C: 0069 (bank 15)      => 0064
+```
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- The table address was not checked in a running game. If the code does
+  nothing, check that first.
+- Have the code on before a level loads. A song already playing keeps its
+  instruments until the next song starts.
+- Only the 7 level tracks change. The castle, title, menus, Bowser and
+  jingles play as before.
+- Some songs may be quiet or have missing or strange parts. The spooky
+  song switches between two banks, and its new set has only one.
+- This code changes data, not instructions, so the instruction cache
+  doesn't matter.
