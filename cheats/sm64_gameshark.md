@@ -1,0 +1,40 @@
+# Super Mario 64 (US) GameShark codes
+
+GameShark codes only. Patches (BPS, from C source diffs) are in
+`sm64_hacks.md`. Codes are for the US ROM (rev 0). Addresses come from the
+matching build's map (`sm64.us.map`) and ELF. The main copy is the gist; a
+copy is in `cheats/sm64_gameshark.md` on the `cheat-hunt` branch of
+`vhstrace/sm64`. Newest entry last.
+
+None of the codes that change instructions need `D1` check lines. They
+only touch the `main` segment, which is loaded at power on and stays at
+the same address.
+
+## Start a new game with 99 lives
+
+**Codes:** `8125501A 0063`
+**Patch version:** see the entry with the same title in `sm64_hacks.md`
+**Recorded:** 2026-12-16 15:59:19
+
+**Mechanism:** `init_mario_from_save_file()` (`src/game/mario.c`) does
+`gMarioState->numLives = 4;`. The code changes the 4 in the instruction to
+99 (0x63).
+
+**Evidence:** `numLives` is stored by the `sb t2,173(t3)` right after it. Original and new instructions (read from the
+ROM, RAM = ROM + 0x80245000):
+
+```
+0x80255018: 240a0004 li t2,4 => 240a0063 li t2,99
+```
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- It runs on every file load, so every time you pick a file you start
+  with 99 lives. Turn the code on before you pick the file.
+- Changes instructions in `main`. The N64's instruction cache can keep
+  running the old instructions for a short time. Emulators with a
+  recompiler (dynarec) may not see the change; if the code does nothing,
+  try an interpreter core.
