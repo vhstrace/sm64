@@ -663,7 +663,9 @@ number never goes past the end of a table.
 
 **Caveats:**
 
-- Not tested.
+- Main code (`F`): tested by the user in RetroArch (Mupen64Plus-Next),
+  2026-12-16. It works. Not tested on real hardware.
+- The other digits and the 1-line version are not tested.
 - A few events get a sound that never ends by itself, such as bird song or a
   ticking switch. It can keep playing until another sound takes its channel.
   With `F` these are 12 named sounds: the low-priority button press, elevator
