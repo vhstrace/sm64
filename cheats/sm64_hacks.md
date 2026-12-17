@@ -662,3 +662,88 @@ at ROM `0x2A6120`. `git apply --check` passes against `master`.
 - It replaces the base cheat `skip-the-mario-64-logo-at-power-on`
   (2026-11-15), so every test build and combined patch now starts on
   the file select.
+
+## The save file picks Mario's cap: B wing, C metal, D vanish
+
+**Source diff:** `cheats/patches/file-letter-picks-marios-cap.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/file-letter-picks-marios-cap.z64`).
+The patch adds code to `src/game/mario.c`, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-17 14:03:33
+
+**Mechanism:** This uses the idea of the Pokémon Red cheat "Your name picks your
+Pokémon's starting moves". SM64 has no names, so it reads the number of the save file
+(`gCurrSaveFileNum`, 1 to 4 for MARIO A to D).
+
+`init_mario()` (`src/game/mario.c`) gives Mario his normal cap each time a
+level starts. The patch adds one line after it:
+
+```c
+gMarioState->flags |= sFileCapFlags[(gCurrSaveFileNum - 1) & 3];
+```
+
+| File | Cap |
+| --- | --- |
+| MARIO A | Normal cap only |
+| MARIO B | Wing Cap |
+| MARIO C | Metal Cap |
+| MARIO D | Vanish Cap |
+
+`capTimer` stays 0, so `update_and_return_cap_flags()` never counts down
+and the cap never runs out. The patch adds the same line where that
+function takes special caps away, so the file's cap comes back after a cap
+from a block runs out.
+
+**Evidence:** `set_mario_initial_cap_powerup()` (`level_update.c`) gives the caps of the three cap courses the same way, with the same flags. `git apply --check` passes
+against `master`, and it builds with the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- The cap music plays in place of the level's music in files B, C and D
+  (`level_update.c` starts it when Mario has a special cap at the start of
+  a level).
+- In file C, Mario sinks and walks on the bottom of water, as the Metal Cap
+  always does. Stars that need swimming may be very hard or not possible.
+- In file D, Mario passes through some walls and through many enemies.
+- The cap switches and the boxes with caps still work as before.
+
+## The save file sets how high Mario jumps
+
+**Source diff:** `cheats/patches/file-letter-sets-jump-height.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/file-letter-sets-jump-height.z64`).
+The patch adds code to `src/game/mario.c`, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-17 14:04:33
+
+**Mechanism:** This uses the idea of the Pokémon Red cheat "Your name picks your
+Pokémon's starting moves". SM64 has no names, so it reads the number of the save file
+(`gCurrSaveFileNum`, 1 to 4 for MARIO A to D).
+
+`set_mario_y_vel_based_on_fspeed()` (`src/game/mario.c`) sets the upward speed
+of most jumps. The patch adds one line after that:
+
+```c
+m->vel[1] *= 1.0f + (gCurrSaveFileNum - 1) * 0.2f;
+```
+
+| File | Jump speed | Jump height |
+| --- | --- | --- |
+| MARIO A | Normal | Normal |
+| MARIO B | 1.2 times | About 1.4 times |
+| MARIO C | 1.4 times | About 2 times |
+| MARIO D | 1.6 times | About 2.6 times |
+
+**Evidence:** `set_mario_action_airborne()` calls this function for the single, double and triple jump, backflip, side flip, wall kick, long jump and others. `git apply --check` passes
+against `master`, and it builds with the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Moves that set their speed in another way don't change: the jump kick,
+  the slide kick, and the bounces from lava and from burning.
+- A high jump can end in fall damage on files C and D.

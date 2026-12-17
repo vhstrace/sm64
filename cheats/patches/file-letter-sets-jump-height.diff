@@ -1,0 +1,13 @@
+diff --git a/src/game/mario.c b/src/game/mario.c
+index 32c63c9..5d101c6 100644
+--- a/src/game/mario.c
++++ b/src/game/mario.c
+@@ -764,6 +764,8 @@ static void set_mario_y_vel_based_on_fspeed(struct MarioState *m, f32 initialVel
+     // get_additive_y_vel_for_jumps is always 0 and a stubbed function.
+     // It was likely trampoline related based on code location.
+     m->vel[1] = initialVelY + get_additive_y_vel_for_jumps() + m->forwardVel * multiplier;
++    // File A is normal, and each later file adds 20% to the jump speed
++    m->vel[1] *= 1.0f + (gCurrSaveFileNum - 1) * 0.2f;
+ 
+     if (m->squishTimer != 0 || m->quicksandDepth > 1.0f) {
+         m->vel[1] *= 0.5f;
