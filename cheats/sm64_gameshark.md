@@ -264,10 +264,9 @@ ROM, RAM = ROM + 0x80245000):
 
 **Caveats:**
 
-- Not tested.
+- Tested by the user on real GameShark hardware, 2026-12-16. It works.
 - Long jumps still cap at 48, so a long jump from a full run is slower
   than the run.
-- The patch was tested by the user. This code was not.
 - Changes instructions in `main`. The N64's instruction cache can keep
   running the old instructions for a short time. Emulators with a
   recompiler (dynarec) may not see the change; if the code does nothing,
@@ -469,7 +468,7 @@ the ROM, RAM = ROM + 0x80245000):
 
 **Caveats:**
 
-- Not tested.
+- Tested by the user on real GameShark hardware, 2026-12-16. It works.
 - All 8 lines are needed. With only some of them on, the game will
   probably crash.
 - The camera, the HUD, warps and fades already started, the pause check,
@@ -478,7 +477,6 @@ the ROM, RAM = ROM + 0x80245000):
   keeps counting, and goes back to 0 after about 36 minutes.
 - Only controller 1 counts. A stick that drifts past the dead zone keeps
   time running.
-- The patch was tested by the user. This code was not.
 - Changes instructions in `main`. The N64's instruction cache can keep
   running the old instructions for a short time. Emulators with a
   recompiler (dynarec) may not see the change; if the code does nothing,
@@ -487,6 +485,9 @@ the ROM, RAM = ROM + 0x80245000):
 ## Level songs play on the wrong instruments
 
 **Codes:** `811D0376 0062` + `811D037A 0056` + `811D037C 0069` + `811D0380 005A` + `811D0382 005C` + `811D0384 0060` + `811D0388 0064` (use all 7)
+**Optional, 2 lines, music instruments:** `81319108 308E` + `8131910A 001E`
+**Optional, 2 lines, mostly sound-effect instruments:** `81319150 25D0` + `81319152 0047`
+**Optional, 1 line, all songs on sound-effect instruments:** `81319108 0000`
 **Patch version:** see the entry with the same title in `sm64_hacks.md`
 **Recorded:** 2026-12-16 15:59:33
 
@@ -509,6 +510,25 @@ Each line writes one table entry.
 Each song gets the same wrong instruments as in the patch. The difference
 is that each level keeps its own song.
 
+Use only one version at a time.
+
+The three shorter versions change `load_banks_immediate()` (`src/audio/load.c`),
+which looks up a song's instrument banks, instead of the table. So they
+change every song, not only the 7 level songs. Track 0 (the sound effects)
+keeps its own banks in all three.
+
+- Music instruments: the lookup uses half the track number, rounded down.
+  Water gets the title screen's instruments, hot gets grass, snow and slide
+  get the castle's, spooky gets water and underground gets hot. The castle
+  gets the title screen's. Grass does not change, because the track it now
+  uses has the same bank (22).
+- Mostly sound-effect instruments: the lookup starts at the wrong place in
+  the bank list. Grass, water and spooky get sound-effect banks (04, 00, 01).
+  Hot and snow get grass's bank, slide gets the castle's and underground
+  gets the bank of track 07 (Bowser). Most jingles get sound-effect bank 01.
+- All songs on sound-effect instruments: the lookup always uses track 0, so
+  every song plays with sound-effect bank 00.
+
 **Evidence:** The table address is worked out, not read from a running game.
 `audio_init()` (`src/audio/load.c`) always makes the same allocations from
 `gAudioInitPool`, which starts at `gAudioHeap` (0x801CE000, map): three 0xA00
@@ -528,18 +548,35 @@ track 0A: 0064 (banks 21, 10) => 0060
 track 0C: 0069 (bank 15)      => 0064
 ```
 
+The shorter versions don't use the table's address. Original and new
+instructions (read from the ROM, RAM = ROM + 0x80245000):
+
+```
+0x80319108: 00047040 sll t6,a0,0x1 => 308e001e andi t6,a0,0x1e
+0x80319150: 03008025 move s0,t8 => 25d00047 addiu s0,t6,71
+0x80319108: 00047040 sll t6,a0,0x1 => 00007040 sll t6,zero,0x1
+```
+
+The function was run in a small simulation for all 35 tracks with each
+version. Every track got banks that exist, and track 0 got its normal
+ones. A search of 1-line and 2-line changes to this function found no
+version that gives all 7 level songs a different music bank.
+
 **Revisions:** US (rev 0) only. Others not checked.
 
 **Caveats:**
 
 - Not tested.
-- The table address was not checked in a running game. If the code does
+- 7-line version: the table address was not checked in a running game. If the code does
   nothing, check that first.
 - Have the code on before a level loads. A song already playing keeps its
   instruments until the next song starts.
-- Only the 7 level tracks change. The castle, title, menus, Bowser and
+- 7-line version: only the 7 level tracks change. The castle, title, menus, Bowser and
   jingles play as before.
 - Some songs may be quiet or have missing or strange parts. The spooky
   song switches between two banks, and its new set has only one.
-- This code changes data, not instructions, so the instruction cache
-  doesn't matter.
+- The 7-line version changes data, so the instruction cache doesn't matter.
+  The shorter versions change instructions in `main`. The N64's instruction
+  cache can keep running the old instructions for a short time. Emulators
+  with a recompiler (dynarec) may not see the change; if the code does
+  nothing, try an interpreter core.
