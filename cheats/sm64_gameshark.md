@@ -561,7 +561,7 @@ Sound effects stay normal in all of them.
 ```
 
 The function was run in a small simulation for all 35 tracks with the
-first three of these. Every track got banks that exist, and no version reads outside the
+first three of these. Every track got banks that exist, and none of them reads outside the
 table's 0x100 bytes. The main code's sound-effect banks take 23808 bytes;
 the normal ones take 25152. `chan_setbank` in `src/audio/seqplayer.c` keeps
 the old bank when the new one is not loaded.
