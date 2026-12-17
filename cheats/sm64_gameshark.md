@@ -713,6 +713,8 @@ number never goes past the end of a table.
 
 **Recorded:** 2026-12-17 12:15:47
 
+Tags: `reads-ram`
+
 **Mechanism:** This is the SM64 version of the SMW cheat "Your coin count picks
 what comes out of item blocks". When a ! block breaks,
 `exclamation_box_act_4()` (`src/game/behaviors/exclamation_box.inc.c`) looks
@@ -796,6 +798,8 @@ C-Left ten coins, and all three a 1-Up.
 
 **Recorded:** 2026-12-17 12:15:47
 
+Tags: `reads-ram`
+
 **Mechanism:** This is the SM64 version of the SMW cheats that set the jump
 height from RAM. `set_mario_y_vel_based_on_fspeed()` (`src/game/mario.c`)
 starts most jumps:
@@ -853,6 +857,8 @@ The optional version uses the star count instead. 120 stars add 30.
 
 **Recorded:** 2026-12-17 12:15:47
 
+Tags: `reads-ram`
+
 **Mechanism:** This is the SM64 version of the SMW cheats where a controller sets
 the jump height. `set_mario_y_vel_based_on_fspeed()` (`src/game/mario.c`)
 starts most jumps:
@@ -908,6 +914,8 @@ function would return its value.
 ```
 
 **Recorded:** 2026-12-17 12:15:47
+
+Tags: `reads-ram`
 
 **Mechanism:** This is the SM64 version of the SMW cheat "Mario's speed affects
 how fast enemies walk". `goomba_act_walk()`
@@ -974,6 +982,8 @@ so Player 2 sets the speed.
 
 **Recorded:** 2026-12-17 12:15:47
 
+Tags: `reads-ram`
+
 **Mechanism:** This is the SM64 version of the SMW cheats where Mario's speed
 affects the pitch. `process_notes()` (`src/audio/playback.c`) works out how
 fast each note's sample plays, again and again while it plays. One step there
@@ -1035,6 +1045,8 @@ and `0x80319cfc` (`mul.s f0,f0,f6`, not changed) uses the result.
 
 **Recorded:** 2026-12-17 12:15:47
 
+Tags: `reads-ram`
+
 **Mechanism:** This is the SM64 version of the SMW cheats where RAM sets the
 music speed. On each audio update, `sequence_player_process_sequence()`
 (`src/audio/seqplayer.c`) adds the song's tempo to a counter. When the counter
@@ -1092,6 +1104,8 @@ and is set again before its next use.
 ```
 
 **Recorded:** 2026-12-17 12:15:47
+
+Tags: `reads-ram`
 
 **Mechanism:** This is the SM64 version of the SMW cheats where a number in RAM
 sets the music speed. On each audio update,
