@@ -609,11 +609,11 @@ track 0C: 0069 (bank 15)      => 0064
 
 ## Sound effects are swapped between events
 
-**Codes:** `8131FED0 3B15` + `8131FED2 000F`
+**Codes:** `8131FED0 3B15` + `8131FED2 000A`
 
 **Optional, a different swap:** change the last digit of the second code to
-`1` through `F` (`8131FED2 0004`, for example). Each digit is a different
-set of swaps.
+`1` through `9` or `B` through `F` (`8131FED2 0004`, for example). Each
+digit is a different set of swaps.
 
 **Optional 1-line version, events share sounds instead:** `8131FECA 00F8`
 
@@ -622,21 +622,27 @@ set of swaps.
 **Mechanism:** Sounds are kept in groups (actions, Mario's voice, general,
 objects, menu and so on). Each sound has a number in its group. When the game
 starts a sound, `update_game_sound()` takes the number out of the request and
-sends it to the sound script. The main code flips the low 4 bits of the
-number on the way. So sounds trade places in pairs inside each block of 16.
-Both sounds in a pair swap, and it is the same every time. 411 of the 414
-named sounds change. The game still uses the old number for volume and
-priority.
+sends it to the sound script. The main code flips some of the low 4 bits of
+the number on the way. With `A` it flips bits 1 and 3 (it XORs the number
+with `0xA`). So sounds trade places in pairs inside each block of 16. Both
+sounds in a pair swap, and it is the same every time. 412 of the 414 named
+sounds change. Mario's panting and one coughing sound stay, because their
+partner slot holds the same sound. The game still uses the old number for
+volume and priority.
 
-Some of the swaps with `F`:
+Some of the swaps with `A`:
 
-- Mario's "here we go" and "hoo hoo"
-- Mario's jump shout ("yah") and a snore
-- Mario's "yahoo" and "ooof"
-- The sound of collecting a 1-Up and the sound of a star appearing
-- The pause sound and the power meter sound
-- The message opening sound and a hand sound from the title screen
-- A coin becomes a short pound. A red coin becomes a door opening.
+- Mario's jump shout ("yah wah hoo") and the sound of Mario being hit
+- Mario's "hoo hoo" and "eeuh"
+- Mario's "yahoo" and a snore
+- Mario's "here we go" and "hrmm"
+- Mario's "haha" and a cough
+- Mario's dying shout and a punch "hoo"
+- A star appearing and the haunted chair sound
+- The pause sound and the sound of pinching Mario's face on the file select
+- The power meter sound and the camera zoom out sound
+- The message opening sound and the camera buzz sound
+- A coin becomes a short pound. A red coin becomes a Bowser platform sound.
 
 With `4`, "yahoo" trades with the jump shouts, "whoa" with "here we go",
 "haha" with the dying shout, and "mama mia" with a punch shout.
@@ -650,7 +656,7 @@ of 8 events plays the same sound. It changes 340 of the 414 named sounds.
 ```
 0x8031fec4: 0003ac02 srl  s5,v1,0x10    (sound number, not changed)
 0x8031fec8: 32b800ff andi t8,s5,0xff => 32b800f8 andi t8,s5,0xf8 (1-line version)
-0x8031fed0: 0300a825 move s5,t8      => 3b15000f xori s5,t8,0xf
+0x8031fed0: 0300a825 move s5,t8      => 3b15000a xori s5,t8,0xa
 0x8031ff2c: a1f50058 sb   s5,88(t7)     (soundScriptIO[4], not changed)
 ```
 
@@ -663,19 +669,462 @@ number never goes past the end of a table.
 
 **Caveats:**
 
-- Main code (`F`): tested by the user in RetroArch (Mupen64Plus-Next),
-  2026-12-16. It works. Not tested on real hardware.
-- The other digits and the 1-line version are not tested.
+- Not tested.
+- The other digits and the 1-line version are not tested either.
 - A few events get a sound that never ends by itself, such as bird song or a
   ticking switch. It can keep playing until another sound takes its channel.
-  With `F` these are 12 named sounds: the low-priority button press, elevator
-  move, swish, the two haunted chair sounds, soft landing, water level
-  trigger, enemy alert, vanish, the high Wiggler sound, the Heave-Ho toss and
-  Bowser's intro laugh. With `4` to `7`, a star appearing is one of them.
+  With `A` these are 16 named sounds (found by checking the sound scripts
+  for loops): the boat rocking and big platform environment sounds, the 1-Up
+  pickup, the low-priority button press, elevator move, soft landing, the
+  haunted chair move, the grand star, the 1-Up appearing, the rotating block
+  alert, the right answer jingle, the Bob-omb buddy talk, a Spiny sound, the
+  two Eyerok sounds and Peach's "Mario!" voice. With `4` to `7`, a star
+  appearing is one of them.
 - Music is not changed. The jingles are songs, not sound effects.
 - It uses different addresses from "Level songs play on the wrong
   instruments", so both can be on. Use either the main code or the 1-line
   version, not both.
+- These codes change instructions in `main`. The N64's instruction cache can
+  keep running the old instructions for a short time. Emulators with a
+  recompiler (dynarec) may not see the change; if the code does nothing,
+  try an interpreter core.
+
+## Your coin count picks what comes out of ! blocks
+
+**Codes:** (use all 5 lines)
+
+```
+812C18DA 8034
+812C18DC 85CE
+812C18DE B262
+812C18EC 31C5
+812C18EE 0007
+```
+
+**Optional, the C buttons pick:** (use these 5 lines instead)
+
+```
+812C18DA 8034
+812C18DC 85CE
+812C18DE AFA0
+812C18EC 31C5
+812C18EE 0007
+```
+
+**Recorded:** 2026-12-17 12:15:47
+
+**Mechanism:** This is the SM64 version of the SMW cheat "Your coin count picks
+what comes out of item blocks". When a ! block breaks,
+`exclamation_box_act_4()` (`src/game/behaviors/exclamation_box.inc.c`) looks
+up the block's own number (`oBehParams2ndByte`) in a table of contents. The
+codes make it use the last 3 bits of the coin counter on the screen, so the
+list repeats every 8 coins:
+
+- 0: Wing Cap
+- 1: Metal Cap
+- 2: Vanish Cap
+- 3: Koopa shell
+- 4: one coin
+- 5: three coins
+- 6: ten coins
+- 7: 1-Up that walks
+
+The optional version uses the C buttons you hold when the block breaks:
+nothing gives a Wing Cap, C-Right a Metal Cap, C-Left a Vanish Cap, C-Down
+one coin, C-Right + C-Left a shell, C-Down + C-Right three coins, C-Down +
+C-Left ten coins, and all three a 1-Up.
+
+**Evidence:** original and new instructions (read from the ROM, RAM = ROM +
+0x80245000):
+
+```
+0x802c18d8: 3c0e8036 => 3c0e8034 lui t6,0x8034
+0x802c18dc: 8dce1160 => 85ceb262 lh t6,-0x4d9e(t6)
+0x802c18ec: 8dc50144 => 31c50007 andi a1,t6,7
+0x802c18d8: 3c0e8036 => 3c0e8034 lui t6,0x8034
+0x802c18dc: 8dce1160 => 85ceafa0 lh t6,-0x5060(t6)
+```
+
+`0x8033B262` is `gHudDisplay.coins` and `0x8033AFA0` is controller 1's
+`buttonDown`. `a1` is the number given to `exclamation_box_spawn_contents()`.
+`t6` is not used again.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Stars in ! blocks cannot come out, so stars that need a ! block cannot be collected while the code is on.
+- Whether the block comes back later still depends on its own number.
+- Cap blocks that are still see-through (switch not pressed) stay that way.
+- These codes change instructions in `main`. The N64's instruction cache can
+  keep running the old instructions for a short time. Emulators with a
+  recompiler (dynarec) may not see the change; if the code does nothing,
+  try an interpreter core.
+
+## The more coins you have, the higher Mario jumps
+
+**Codes:** (use all 10 lines)
+
+```
+812523DC 8FAE
+812523DE 0018
+812523E0 85CF
+812523E2 00A8
+812523E4 448F
+812523E6 2000
+812523F0 4680
+812523F2 2120
+812523F4 4600
+812523F6 5406
+```
+
+**Optional, your star count:** (use these 10 lines instead)
+
+```
+812523DC 8FAE
+812523DE 0018
+812523E0 85CF
+812523E2 00AA
+812523E4 448F
+812523E6 2000
+812523F0 4680
+812523F2 2120
+812523F4 4600
+812523F6 5406
+```
+
+**Recorded:** 2026-12-17 12:15:47
+
+**Mechanism:** This is the SM64 version of the SMW cheats that set the jump
+height from RAM. `set_mario_y_vel_based_on_fspeed()` (`src/game/mario.c`)
+starts most jumps:
+
+```
+m->vel[1] = initialVelY + get_additive_y_vel_for_jumps() + m->forwardVel * multiplier;
+```
+
+The codes replace `m->forwardVel` with `m->numCoins` (and leave out
+`get_additive_y_vel_for_jumps()`, which always returns 0). The multiplier is
+0.25 for the jumps that get higher when Mario runs, such as the single jump.
+So every 4 coins add 1 to the start speed of 42. With 100 coins it is 67,
+close to a triple jump (69). With 0 coins the jump is as high as from a
+standstill.
+
+The optional version uses the star count instead. 120 stars add 30.
+
+**Evidence:** original and new instructions (read from the ROM, RAM = ROM +
+0x80245000):
+
+```
+0x802523dc: 0c095420 => 8fae0018 lw t6,24(sp)
+0x802523e0: 00000000 => 85cf00a8 lh t7,168(t6)
+0x802523e4: 8fae0018 => 448f2000 mtc1 t7,f4
+0x802523f0: c5c40054 => 46802120 cvt.s.w f4,f4
+0x802523f4: 460a0400 => 46005406 mov.s f16,f10
+```
+
+`t6` is the Mario state. `numCoins` is at 0xA8 and `numStars` at
+0xAA.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Triple jumps, backflips, side flips, wall kicks and long jumps have a multiplier of 0, so they do not change.
+- Running no longer makes jumps higher.
+- Don't use it with "Player 2's stick makes Mario jump higher". They change the same instructions.
+- These codes change instructions in `main`. The N64's instruction cache can
+  keep running the old instructions for a short time. Emulators with a
+  recompiler (dynarec) may not see the change; if the code does nothing,
+  try an interpreter core.
+
+## Player 2's stick makes Mario jump higher
+
+**Codes:** (use all 4 lines)
+
+```
+812523DC 3C01
+812523DE 8034
+812523E0 C420
+812523E2 AFB8
+```
+
+**Recorded:** 2026-12-17 12:15:47
+
+**Mechanism:** This is the SM64 version of the SMW cheats where a controller sets
+the jump height. `set_mario_y_vel_based_on_fspeed()` (`src/game/mario.c`)
+starts most jumps:
+
+```
+m->vel[1] = initialVelY + get_additive_y_vel_for_jumps() + m->forwardVel * multiplier;
+```
+
+`get_additive_y_vel_for_jumps()` is an empty leftover that always returns 0.
+The codes replace the call with a load of how far controller 2's stick is
+pushed, from 0 to 64, in any direction. A single jump starts at about 42, so
+a full push makes it about 106.
+
+**Evidence:** original and new instructions (read from the ROM, RAM = ROM +
+0x80245000):
+
+```
+0x802523dc: 0c095420 => 3c018034 lui at,0x8034
+0x802523e0: 00000000 => c420afb8 lwc1 f0,-0x5048(at)
+```
+
+`0x8033AFB8` is `stickMag` of `gControllers[1]`. `f0` is where the
+function would return its value.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- It needs a controller in port 2.
+- Long falls after high jumps hurt Mario.
+- It works for all jumps that use this function, also triple jumps, backflips and long jumps.
+- Don't use it with "The more coins you have, the higher Mario jumps". They change the same instructions.
+- These codes change instructions in `main`. The N64's instruction cache can
+  keep running the old instructions for a short time. Emulators with a
+  recompiler (dynarec) may not see the change; if the code does nothing,
+  try an interpreter core.
+
+## Goombas walk at Mario's speed
+
+**Codes:** (use all 2 lines)
+
+```
+812FF630 C426
+812FF632 B1C4
+```
+
+**Optional, Player 2's stick sets the speed:** (use these 2 lines instead)
+
+```
+812FF630 C426
+812FF632 AFB8
+```
+
+**Recorded:** 2026-12-17 12:15:47
+
+**Mechanism:** This is the SM64 version of the SMW cheat "Mario's speed affects
+how fast enemies walk". `goomba_act_walk()`
+(`src/game/behaviors/goomba.inc.c`) speeds each Goomba up or down to
+`oGoombaRelativeSpeed * oGoombaScale`. The codes replace
+`oGoombaRelativeSpeed` with Mario's forward speed (`m->forwardVel`). Goombas
+stop when Mario stops and rush when he runs. If he slides backwards, they
+walk backwards.
+
+The optional version uses how far controller 2's stick is pushed (0 to 64),
+so Player 2 sets the speed.
+
+**Evidence:** original and new instructions (read from the ROM, RAM = ROM +
+0x80245000):
+
+```
+0x802ff630: c5c6010c => c426b1c4 lwc1 f6,-0x4e3c(at)
+0x802ff630: c5c6010c => c426afb8 lwc1 f6,-0x5048(at)
+```
+
+`at` already holds 0x80340000 from the instruction at `0x802ff624`.
+`0x8033B1C4` is `gMarioStates[0].forwardVel` and `0x8033AFB8` is `stickMag` of
+`gControllers[1]`.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Goombas still turn at their own speed, so fast ones make wide circles.
+- The scale still counts, so huge Goombas are faster than normal ones, and tiny ones slower.
+- Other enemies are not changed.
+- These codes change instructions in `main`. The N64's instruction cache can
+  keep running the old instructions for a short time. Emulators with a
+  recompiler (dynarec) may not see the change; if the code does nothing,
+  try an interpreter core.
+
+## Mario's speed raises the pitch of all sound
+
+**Codes:** (use all 14 lines)
+
+```
+81319CE0 3C01
+81319CE2 8034
+81319CE4 C424
+81319CE6 B1C4
+81319CE8 3C01
+81319CEA 4280
+81319CEC 4481
+81319CEE 8000
+81319CF0 4600
+81319CF2 2105
+81319CF4 4610
+81319CF6 2100
+81319CF8 4610
+81319CFA 2183
+```
+
+**Optional, up and down speed instead:** change the 4th line to
+`81319CE6 B1BC`.
+
+**Optional, Player 2's stick instead:** change the 4th line to
+`81319CE6 AFB8`. A full push is one octave.
+
+**Recorded:** 2026-12-17 12:15:47
+
+**Mechanism:** This is the SM64 version of the SMW cheats where Mario's speed
+affects the pitch. `process_notes()` (`src/audio/playback.c`) works out how
+fast each note's sample plays, again and again while it plays. One step there
+only matters when the sound runs at a rate other than 32006 Hz. The codes
+replace that step with
+
+```
+frequency *= (|m->forwardVel| + 64) / 64
+```
+
+When Mario stands still, nothing changes. At a normal run (32) sounds are
+1.5 times as high, and at a speed of 64 they are an octave higher.
+
+**Evidence:** original and new instructions (read from the ROM, RAM = ROM +
+0x80245000):
+
+```
+0x80319ce0: 50410009 => 3c018034 lui at,0x8034
+0x80319ce4: 4616003c => c424b1c4 lwc1 f4,-0x4e3c(at)
+0x80319ce8: 44829000 => 3c014280 lui at,0x4280
+0x80319cec: 3c0146fa => 44818000 mtc1 at,f16
+0x80319cf0: 44818000 => 46002105 abs.s f4,f4
+0x80319cf4: 46809120 => 46102100 add.s f4,f4,f16
+0x80319cf8: 46048183 => 46102183 div.s f6,f4,f16
+```
+
+`0x8033B1C4` is `gMarioStates[0].forwardVel`, `0x8033B1BC` is `vel[1]` and
+`0x8033AFB8` is `stickMag` of `gControllers[1]`. `f0` is the note's frequency,
+and `0x80319cfc` (`mul.s f0,f0,f6`, not changed) uses the result.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Both music and sound effects change. The pitch slides while a note plays.
+- The game limits the pitch right after this step, so very high notes stop rising.
+- It assumes the normal 32006 Hz sound rate. In other modes the notes are slightly out of tune.
+- These codes change instructions in `main`. The N64's instruction cache can
+  keep running the old instructions for a short time. Emulators with a
+  recompiler (dynarec) may not see the change; if the code does nothing,
+  try an interpreter core.
+
+## Player 2's buttons slow down the music
+
+**Codes:** (use all 9 lines)
+
+```
+8131DC1C 01AF
+8131DC1E 1021
+8131DC20 A622
+8131DC22 000C
+8131DC24 3C03
+8131DC26 8034
+8131DC2A AFBC
+8131DC2C 2463
+8131DC2E 3818
+```
+
+**Recorded:** 2026-12-17 12:15:47
+
+**Mechanism:** This is the SM64 version of the SMW cheats where RAM sets the
+music speed. On each audio update, `sequence_player_process_sequence()`
+(`src/audio/seqplayer.c`) adds the song's tempo to a counter. When the counter
+reaches `gTempoInternalToExternal` (about 14360), the song moves on one step.
+The codes replace that limit with 14360 plus the number made by controller
+2's buttons. With nothing held, music plays as before. B makes it about half
+speed, Z about two thirds, and Start, the D-pad and the others slow it less.
+A turns the number negative, so the song moves on at every update, which is
+the fastest it can go.
+
+**Evidence:** original and new instructions (read from the ROM, RAM = ROM +
+0x80245000):
+
+```
+0x8031dc1c: 3c038022 => 01af1021 addu v0,t5,t7
+0x8031dc20: 01af5821 => a622000c sh v0,12(s1)
+0x8031dc24: a62b000c => 3c038034 lui v1,0x8034
+0x8031dc28: 84636b7c => 8463afbc lh v1,-0x5044(v1)
+0x8031dc2c: 3162ffff => 24633818 addiu v1,v1,14360
+```
+
+`0x8033AFBC` is `buttonDown` of `gControllers[1]`. `v0` (the counter) and `v1`
+(the limit) are used by the code after it, as before. `t3` held the counter
+and is set again before its next use.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- It needs a controller in port 2.
+- Sound effects run through the same code, so their timing changes too.
+- After A is let go, the music may stay fast for a short time while the counter runs down.
+- Don't use it with "Music slows down when Mario is hurt". They change the same instructions.
+- These codes change instructions in `main`. The N64's instruction cache can
+  keep running the old instructions for a short time. Emulators with a
+  recompiler (dynarec) may not see the change; if the code does nothing,
+  try an interpreter core.
+
+## Music slows down when Mario is hurt
+
+**Codes:** (use all 10 lines)
+
+```
+8131DC18 3C0F
+8131DC1A 8034
+8131DC1C 85EF
+8131DC1E B21E
+8131DC22 1021
+8131DC24 A622
+8131DC28 2403
+8131DC2A 1540
+8131DC2C 0000
+8131DC2E 0000
+```
+
+**Recorded:** 2026-12-17 12:15:47
+
+**Mechanism:** This is the SM64 version of the SMW cheats where a number in RAM
+sets the music speed. On each audio update,
+`sequence_player_process_sequence()` (`src/audio/seqplayer.c`) adds the song's
+tempo to a counter, and the song moves on one step when the counter reaches a
+limit. The codes add Mario's health instead of the tempo, with a limit of
+5440. At full health (0x880) every song plays at about 120 beats a minute. At
+half health it plays at about half that speed.
+
+**Evidence:** original and new instructions (read from the ROM, RAM = ROM +
+0x80245000):
+
+```
+0x8031dc18: 962f000a => 3c0f8034 lui t7,0x8034
+0x8031dc1c: 3c038022 => 85efb21e lh t7,-0x4de2(t7)
+0x8031dc20: 01af5821 => 01af1021 addu v0,t5,t7
+0x8031dc24: a62b000c => a622000c sh v0,12(s1)
+0x8031dc28: 84636b7c => 24031540 li v1,5440
+0x8031dc2c: 3162ffff => 00000000 nop
+```
+
+`0x8033B21E` is `gMarioStates[0].health`. The `bgezl` at `0x8031dbfc` jumps to
+`0x8031dc18` with `t5` already loaded, so both ways in work.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Every song has the same speed at full health, so some are faster than normal and some slower.
+- Sound effects run through the same code, so they slow down too.
+- There is no sound while health is 0. That is when Mario dies, and probably on the title screen and file select, before the game sets his health.
+- Don't use it with "Player 2's buttons slow down the music". They change the same instructions.
 - These codes change instructions in `main`. The N64's instruction cache can
   keep running the old instructions for a short time. Emulators with a
   recompiler (dynarec) may not see the change; if the code does nothing,
