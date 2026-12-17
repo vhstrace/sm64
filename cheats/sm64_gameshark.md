@@ -484,18 +484,44 @@ the ROM, RAM = ROM + 0x80245000):
 
 ## Level songs play on the wrong instruments
 
-**Codes:** `811D0376 0062` + `811D037A 0056` + `811D037C 0069` + `811D0380 005A` + `811D0382 005C` + `811D0384 0060` + `811D0388 0064` (use all 7)
-**Optional, 2 lines, music instruments:** `81319108 308E` + `8131910A 001E`
-**Optional, 2 lines, mostly sound-effect instruments:** `81319150 25D0` + `81319152 0047`
-**Optional, 1 line, all songs on sound-effect instruments:** `81319108 0000`
+**Codes:** `8131917A 0001`
+**Optional instead, only the level songs, sound effects stay normal (7 lines):** `811D0376 0062` + `811D037A 0056` + `811D037C 0069` + `811D0380 005A` + `811D0382 005C` + `811D0384 0060` + `811D0388 0064`
+**Optional instead, mostly sound-effect instruments:** `81319150 25D0` + `81319152 0047`
+**Optional instead, all songs on sound-effect instruments:** `81319108 0000`
 **Patch version:** see the entry with the same title in `sm64_hacks.md`
 **Recorded:** 2026-12-16 15:59:33
 
-**Mechanism:** `gAlBankSets` is a table in RAM that picks the instrument banks for each
-track number. The patch moves the songs and leaves this table alone. That
-would take more than 20 GameShark lines. This code does it the other way
-around: the songs stay, and the 7 main level tracks swap instrument banks.
-Each line writes one table entry.
+Use only one version at a time.
+
+**Mechanism:** `load_banks_immediate()` (`src/audio/load.c`) reads a song's list of
+instrument banks from `gAlBankSets` and loads each one. The main code makes
+it read 2 bytes further on. Most songs have a list of 2 bytes (a count and
+one bank), so each song gets the next track's bank:
+
+| Track number and song | Normal bank | New bank |
+|---|---|---|
+| 03 grass | 22 | 0E (castle's) |
+| 05 water | 13 | 0F (hot's) |
+| 06 hot | 0F | 12 |
+| 08 snow | 0B | 0D (slide's) |
+| 09 slide | 0D | 21 (spooky's) |
+| 0A spooky | 21, 10 | 01, 14 |
+| 0C underground | 15 | 16 |
+
+The castle, title, menus, Bowser and jingles change the same way. The
+Lakitu cutscene song gets sound-effect bank 00.
+
+The sound effects (track 0) normally load banks 00 to 0A. Now they load 00
+to 08, 01 again, and 22. Effects that ask for bank 09 or 0A don't find it
+and keep the bank of the last effect on that channel, so they play a wrong
+sample. That is about 80 of the 414 named effects in `include/sounds.h`:
+coins, 1-ups, the pause and menu sounds, sign and message sounds, Goomba
+alerts, and some of Mario's shouts ("yah/wah/hoo", "hoohoo", "Mama mia").
+
+The 7-line version swaps entries in the `gAlBankSets` table in RAM. The
+patch moves the songs and leaves this table alone; this does it the other
+way around, so each level keeps its own song. Each song gets the same wrong
+instruments as in the patch:
 
 | Track number and song | Now uses the instruments of |
 |---|---|
@@ -507,21 +533,9 @@ Each line writes one table entry.
 | 0A spooky | 08 snow |
 | 0C underground | 0A spooky |
 
-Each song gets the same wrong instruments as in the patch. The difference
-is that each level keeps its own song.
+The last two versions also change `load_banks_immediate()`, and every song.
+Sound effects stay normal in both.
 
-Use only one version at a time.
-
-The three shorter versions change `load_banks_immediate()` (`src/audio/load.c`),
-which looks up a song's instrument banks, instead of the table. So they
-change every song, not only the 7 level songs. Track 0 (the sound effects)
-keeps its own banks in all three.
-
-- Music instruments: the lookup uses half the track number, rounded down.
-  Water gets the title screen's instruments, hot gets grass, snow and slide
-  get the castle's, spooky gets water and underground gets hot. The castle
-  gets the title screen's. Grass does not change, because the track it now
-  uses has the same bank (22).
 - Mostly sound-effect instruments: the lookup starts at the wrong place in
   the bank list. Grass, water and spooky get sound-effect banks (04, 00, 01).
   Hot and snow get grass's bank, slide gets the castle's and underground
@@ -529,8 +543,23 @@ keeps its own banks in all three.
 - All songs on sound-effect instruments: the lookup always uses track 0, so
   every song plays with sound-effect bank 00.
 
-**Evidence:** The table address is worked out, not read from a running game.
-`audio_init()` (`src/audio/load.c`) always makes the same allocations from
+**Evidence:** original and new instructions (read from the ROM, RAM = ROM +
+0x80245000):
+
+```
+0x80319178: 9142ffff lbu v0,-1(t2) => 91420001 lbu v0,1(t2)
+0x80319150: 03008025 move s0,t8 => 25d00047 addiu s0,t6,71
+0x80319108: 00047040 sll t6,a0,0x1 => 00007040 sll t6,zero,0x1
+```
+
+The function was run in a small simulation for all 35 tracks with each of
+these. Every track got banks that exist, and no version reads outside the
+table's 0x100 bytes. The main code's sound-effect banks take 23808 bytes;
+the normal ones take 25152. `chan_setbank` in `src/audio/seqplayer.c` keeps
+the old bank when the new one is not loaded.
+
+For the 7-line version, the table address is worked out, not read from a
+running game. `audio_init()` always makes the same allocations from
 `gAudioInitPool`, which starts at `gAudioHeap` (0x801CE000, map): three 0xA00
 audio buffers, then 0x120, 0x1D0, 0x140 and 0x140 bytes. That puts
 `gAlBankSets` at 0x801D0370. Its end (0x801D0470) is inside the pool (it ends
@@ -548,35 +577,25 @@ track 0A: 0064 (banks 21, 10) => 0060
 track 0C: 0069 (bank 15)      => 0064
 ```
 
-The shorter versions don't use the table's address. Original and new
-instructions (read from the ROM, RAM = ROM + 0x80245000):
-
-```
-0x80319108: 00047040 sll t6,a0,0x1 => 308e001e andi t6,a0,0x1e
-0x80319150: 03008025 move s0,t8 => 25d00047 addiu s0,t6,71
-0x80319108: 00047040 sll t6,a0,0x1 => 00007040 sll t6,zero,0x1
-```
-
-The function was run in a small simulation for all 35 tracks with each
-version. Every track got banks that exist, and track 0 got its normal
-ones. A search of 1-line and 2-line changes to this function found no
-version that gives all 7 level songs a different music bank.
+Tried and not used: giving each song the bank of the track with twice its
+number (`8131910A 7080`). Tracks 12 and up, such as the file select song,
+then read memory outside the table, which could crash or hang the game.
 
 **Revisions:** US (rev 0) only. Others not checked.
 
 **Caveats:**
 
 - Not tested.
-- 7-line version: the table address was not checked in a running game. If the code does
-  nothing, check that first.
+- Main code: also changes some sound effects (see above). The 7-line version
+  doesn't.
 - Have the code on before a level loads. A song already playing keeps its
-  instruments until the next song starts.
-- 7-line version: only the 7 level tracks change. The castle, title, menus, Bowser and
-  jingles play as before.
-- Some songs may be quiet or have missing or strange parts. The spooky
-  song switches between two banks, and its new set has only one.
+  instruments until the next song starts. For the main code, turn it on
+  before you start the game.
+- 7-line version: the table address was not checked in a running game. If
+  the code does nothing, check that first.
+- Some songs may be quiet or have missing or strange parts.
 - The 7-line version changes data, so the instruction cache doesn't matter.
-  The shorter versions change instructions in `main`. The N64's instruction
-  cache can keep running the old instructions for a short time. Emulators
-  with a recompiler (dynarec) may not see the change; if the code does
-  nothing, try an interpreter core.
+  The others change instructions in `main`. The N64's instruction cache can
+  keep running the old instructions for a short time. Emulators with a
+  recompiler (dynarec) may not see the change; if the code does nothing,
+  try an interpreter core.
