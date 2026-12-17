@@ -488,6 +488,7 @@ the ROM, RAM = ROM + 0x80245000):
 **Optional instead, only the level songs, sound effects stay normal (7 lines):** `811D0376 0062` + `811D037A 0056` + `811D037C 0069` + `811D0380 005A` + `811D0382 005C` + `811D0384 0060` + `811D0388 0064`
 **Optional instead, mostly sound-effect instruments:** `81319150 25D0` + `81319152 0047`
 **Optional instead, all songs on sound-effect instruments:** `81319108 0000`
+**Optional instead, each song gets the instruments of the track with twice its number, sound effects stay normal (tested):** `8131910A 7080`
 **Patch version:** see the entry with the same title in `sm64_hacks.md`
 **Recorded:** 2026-12-16 15:59:33
 
@@ -533,8 +534,8 @@ instruments as in the patch:
 | 0A spooky | 08 snow |
 | 0C underground | 0A spooky |
 
-The last two versions also change `load_banks_immediate()`, and every song.
-Sound effects stay normal in both.
+The last three versions also change `load_banks_immediate()`, and every song.
+Sound effects stay normal in all of them.
 
 - Mostly sound-effect instruments: the lookup starts at the wrong place in
   the bank list. Grass, water and spooky get sound-effect banks (04, 00, 01).
@@ -542,6 +543,12 @@ Sound effects stay normal in both.
   gets the bank of track 07 (Bowser). Most jingles get sound-effect bank 01.
 - All songs on sound-effect instruments: the lookup always uses track 0, so
   every song plays with sound-effect bank 00.
+- Twice the track number: the lookup uses track 2 * N. Grass gets hot's bank
+  (0F), the castle gets snow's (0B), water gets spooky's (21, 10), hot gets
+  underground's (15), snow gets 12, slide gets 1F, spooky gets 1A and
+  underground gets 1C. Tracks 12 and up read past the end of the table and
+  get a junk bank. In a check in an emulator, the music had stopped for the
+  file select song and for tracks 12 to 19, but the game kept running.
 
 **Evidence:** original and new instructions (read from the ROM, RAM = ROM +
 0x80245000):
@@ -550,10 +557,11 @@ Sound effects stay normal in both.
 0x80319178: 9142ffff lbu v0,-1(t2) => 91420001 lbu v0,1(t2)
 0x80319150: 03008025 move s0,t8 => 25d00047 addiu s0,t6,71
 0x80319108: 00047040 sll t6,a0,0x1 => 00007040 sll t6,zero,0x1
+0x80319108: 00047040 sll t6,a0,0x1 => 00047080 sll t6,a0,0x2
 ```
 
-The function was run in a small simulation for all 35 tracks with each of
-these. Every track got banks that exist, and no version reads outside the
+The function was run in a small simulation for all 35 tracks with the
+first three of these. Every track got banks that exist, and no version reads outside the
 table's 0x100 bytes. The main code's sound-effect banks take 23808 bytes;
 the normal ones take 25152. `chan_setbank` in `src/audio/seqplayer.c` keeps
 the old bank when the new one is not loaded.
@@ -577,15 +585,14 @@ track 0A: 0064 (banks 21, 10) => 0060
 track 0C: 0069 (bank 15)      => 0064
 ```
 
-Tried and not used: giving each song the bank of the track with twice its
-number (`8131910A 7080`). Tracks 12 and up, such as the file select song,
-then read memory outside the table, which could crash or hang the game.
-
 **Revisions:** US (rev 0) only. Others not checked.
 
 **Caveats:**
 
-- Not tested.
+- `8131910A 7080`: tested by the user in RetroArch (Mupen64Plus-Next),
+  2026-12-16. It works. Not tested on real hardware, where the tracks that
+  read past the table could act differently.
+- The other versions are not tested.
 - Main code: also changes some sound effects (see above). The 7-line version
   doesn't.
 - Have the code on before a level loads. A song already playing keeps its
