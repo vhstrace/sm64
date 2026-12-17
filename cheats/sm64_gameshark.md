@@ -599,3 +599,75 @@ then read memory outside the table, which could crash or hang the game.
   keep running the old instructions for a short time. Emulators with a
   recompiler (dynarec) may not see the change; if the code does nothing,
   try an interpreter core.
+
+## Sound effects are swapped between events
+
+**Codes:** `8131FED0 3B15` + `8131FED2 000F`
+
+**Optional, a different swap:** change the last digit of the second code to
+`1` through `F` (`8131FED2 0004`, for example). Each digit is a different
+set of swaps.
+
+**Optional 1-line version, events share sounds instead:** `8131FECA 00F8`
+
+**Recorded:** 2026-12-16 19:00:10
+
+**Mechanism:** Sounds are kept in groups (actions, Mario's voice, general,
+objects, menu and so on). Each sound has a number in its group. When the game
+starts a sound, `update_game_sound()` takes the number out of the request and
+sends it to the sound script. The main code flips the low 4 bits of the
+number on the way. So sounds trade places in pairs inside each block of 16.
+Both sounds in a pair swap, and it is the same every time. 411 of the 414
+named sounds change. The game still uses the old number for volume and
+priority.
+
+Some of the swaps with `F`:
+
+- Mario's "here we go" and "hoo hoo"
+- Mario's jump shout ("yah") and a snore
+- Mario's "yahoo" and "ooof"
+- The sound of collecting a 1-Up and the sound of a star appearing
+- The pause sound and the power meter sound
+- The message opening sound and a hand sound from the title screen
+- A coin becomes a short pound. A red coin becomes a door opening.
+
+With `4`, "yahoo" trades with the jump shouts, "whoa" with "here we go",
+"haha" with the dying shout, and "mama mia" with a punch shout.
+
+The 1-line version rounds the number down to a multiple of 8, so each group
+of 8 events plays the same sound. It changes 340 of the 414 named sounds.
+
+**Evidence:** original and new instructions (read from the ROM, RAM = ROM +
+0x80245000):
+
+```
+0x8031fec4: 0003ac02 srl  s5,v1,0x10    (sound number, not changed)
+0x8031fec8: 32b800ff andi t8,s5,0xff => 32b800f8 andi t8,s5,0xf8 (1-line version)
+0x8031fed0: 0300a825 move s5,t8      => 3b15000f xori s5,t8,0xf
+0x8031ff2c: a1f50058 sb   s5,88(t7)     (soundScriptIO[4], not changed)
+```
+
+`s5` is used only for that store. The sizes in `sNumSoundsPerBank` (ROM: 70
+30 40 80 20 80 20 40 80 80) are all multiples of 16, and every table in
+`sound/sequences/00_sound_player.s` is at least that long. So a changed
+number never goes past the end of a table.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- A few events get a sound that never ends by itself, such as bird song or a
+  ticking switch. It can keep playing until another sound takes its channel.
+  With `F` these are 12 named sounds: the low-priority button press, elevator
+  move, swish, the two haunted chair sounds, soft landing, water level
+  trigger, enemy alert, vanish, the high Wiggler sound, the Heave-Ho toss and
+  Bowser's intro laugh. With `4` to `7`, a star appearing is one of them.
+- Music is not changed. The jingles are songs, not sound effects.
+- It uses different addresses from "Level songs play on the wrong
+  instruments", so both can be on. Use either the main code or the 1-line
+  version, not both.
+- These codes change instructions in `main`. The N64's instruction cache can
+  keep running the old instructions for a short time. Emulators with a
+  recompiler (dynarec) may not see the change; if the code does nothing,
+  try an interpreter core.
