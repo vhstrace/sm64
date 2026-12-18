@@ -1121,3 +1121,67 @@ cheat.
   area. Some songs may sound louder, softer or more echoey than usual.
 - Some songs add or drop parts as you play (Dire, Dire Docks's song
   does this). It is not known how those parts act in other courses.
+
+## Enemies turn away from Mario
+
+**Source diff:** `cheats/patches/enemies-turn-away-from-mario.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/enemies-turn-away-from-mario.z64`).
+No single-cheat BPS was made. The patch adds an instruction, so code
+after it may move.
+**Recorded:** 2026-12-17 21:25:32
+
+Enemies that turn to face Mario turn their backs to him instead, and
+enemies that chase him run away from him. Goombas, Bob-ombs, Koopas,
+Spinies, Fly Guys, Snufits, Monty Moles, the Chain Chomp, Mr. Blizzard,
+Pokey, Wiggler, Bubba and the bosses King Bob-omb, Bowser and Eyerok
+all use the same angle.
+
+**Mechanism:** This is the SM64 version of the SMB3 and Mega Man cheats
+"Enemies face and move away from you". `cur_obj_update()`
+(`src/engine/behavior_script.c`) works out the angle from each object
+to Mario before it runs the object's behavior, for every object with
+`OBJ_FLAG_COMPUTE_ANGLE_TO_MARIO`:
+
+```c
+        gCurrentObject->oAngleToMario = obj_angle_to_object(gCurrentObject, gMarioObject);
+```
+
+The behaviors turn toward `oAngleToMario` to face, chase, aim at or
+throw at Mario. The patch adds half a turn:
+
+```c
+        gCurrentObject->oAngleToMario = obj_angle_to_object(gCurrentObject, gMarioObject) + 0x8000;
+```
+
+so the angle points straight away from Mario.
+
+**Evidence:** `oAngleToMario` is set in this one place for the 86
+behaviors in `data/behavior_data.c` that have
+`OBJ_FLAG_COMPUTE_ANGLE_TO_MARIO`. A few behaviors set it themselves
+(`chuckya.inc.c`, `scuttlebug.inc.c`, `spindrift.inc.c`, `bub.inc.c`,
+`heave_ho.inc.c`, and `obj_behaviors_2.c` for some others), and those
+are not changed. `git apply --check` passes against `master`, and it
+builds with the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Every use of the angle is turned around, not only turning and chasing.
+  Shots and thrown things aimed with it (Bowser's fire, the Snufit's
+  bullets, Fire Piranha Plant flames, Lakitu's Spinies) go away from
+  Mario.
+- Things that run away from Mario run toward him: the 1-Up that runs
+  away, the Moneybag, Tuxie's baby penguin and Klepto may come at him.
+- Checks for "Mario is in front of me" are turned around too, so
+  enemies that react when he is in front may react when he is behind.
+- NPCs that turn to Mario to talk (Bob-omb Buddies, Tuxie's mother, the
+  Snowman) turn their backs to him. It is not known if all of them still
+  start talking.
+- Chuckya, Scuttlebugs, Spindrifts, Heave-Hos and the Bubs work out their
+  own angle in some actions, so they still face Mario there.
+- Bosses that turn toward Mario to attack (King Bob-omb's grab, Bowser's
+  charge, Eyerok's hands) may attack the wrong way, which can make the
+  fights hard or impossible. The small Whomps also turn away before they
+  fall.

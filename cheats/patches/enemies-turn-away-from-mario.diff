@@ -1,0 +1,14 @@
+diff --git a/src/engine/behavior_script.c b/src/engine/behavior_script.c
+index 264ffc2..4ea15a4 100644
+--- a/src/engine/behavior_script.c
++++ b/src/engine/behavior_script.c
+@@ -921,7 +921,8 @@ void cur_obj_update(void) {
+ 
+     // Calculate the angle from the object to Mario.
+     if (objFlags & OBJ_FLAG_COMPUTE_ANGLE_TO_MARIO) {
+-        gCurrentObject->oAngleToMario = obj_angle_to_object(gCurrentObject, gMarioObject);
++        // Cheat: the angle points away from Mario (0x8000 is half a turn).
++        gCurrentObject->oAngleToMario = obj_angle_to_object(gCurrentObject, gMarioObject) + 0x8000;
+     }
+ 
+     // If the object's action has changed, reset the action timer.
