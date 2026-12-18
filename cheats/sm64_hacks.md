@@ -1348,3 +1348,182 @@ cheat.
 - Landing on a floor steeper than about 73 degrees still pushes him off
   it (`common_landing_cancels()` checks `normal.y < 0.2923717f` itself,
   not with `mario_floor_is_steep()`).
+
+## Goombas are Bob-ombs
+
+**Source diff:** `cheats/patches/goombas-are-bobombs.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/goombas-are-bobombs.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 21:31:07
+
+Every Goomba is a walking Bob-omb: it looks like one, chases Mario,
+lights its fuse, explodes, and can be picked up and thrown.
+
+**Mechanism:** Every Goomba runs the behavior script `bhvGoomba`
+(`data/behavior_data.c`), whether a level script, a macro object or the
+Goomba triplet spawner (`goomba.inc.c`) made it. The patch replaces the
+commands of `bhvGoomba` with those of `bhvBobomb`, and adds one
+command at the start:
+
+```c
+const BehaviorScript bhvGoomba[] = {
+    // Cheat: Goombas get the Bob-omb's model and behavior.
+    BEGIN(OBJ_LIST_DESTRUCTIVE),
+    SET_MODEL(MODEL_BLACK_BOBOMB),
+    ...
+        CALL_NATIVE(bhv_bobomb_loop),
+```
+
+A spawner sets the object's model when it makes the object, and the
+script runs later, on the object's first frame, so `SET_MODEL` wins.
+
+**Evidence:** `MODEL_GOOMBA` and `MODEL_BLACK_BOBOMB` are both loaded by
+`script_func_global_1` (`levels/scripts.c`), so every level with Goombas
+has the Bob-omb model and its animations too. The patch changes
+`data/behavior_data.c`, so its diff was made with `git diff -- src
+include levels actors data`. `git apply --check` passes against
+`master`, and it builds with the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- The Bob-omb code reads the second behavior parameter byte as its type.
+  Regular Goombas have 0 there and become walking Bob-ombs. Huge and
+  tiny Goombas, and the Goombas from triplet spawners, have other values
+  and become Bob-ombs that stand still until Mario comes near. They are
+  all normal Bob-omb size.
+- When one explodes, the Bob-omb code makes a respawner for a real
+  Bob-omb (`create_respawner(MODEL_BLACK_BOBOMB, bhvBobomb, 3000)`), so
+  it comes back as a normal Bob-omb at its start point.
+- A huge Goomba no longer drops a blue coin when ground-pounded.
+
+## Bob-ombs are Goombas
+
+**Source diff:** `cheats/patches/bobombs-are-goombas.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/bobombs-are-goombas.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 21:31:08
+
+Every Bob-omb (the black walking ones) is a Goomba: it looks like one,
+walks and jumps at Mario, and is squashed when he lands on it.
+
+**Mechanism:** This is the other way around from "Goombas are
+Bob-ombs". The patch replaces the commands of `bhvBobomb`
+(`data/behavior_data.c`) with those of `bhvGoomba`, and adds
+`SET_MODEL(MODEL_GOOMBA)` after `BEGIN`:
+
+```c
+const BehaviorScript bhvBobomb[] = {
+    // Cheat: Bob-ombs get the Goomba's model and behavior.
+    BEGIN(OBJ_LIST_PUSHABLE),
+    SET_MODEL(MODEL_GOOMBA),
+    ...
+        CALL_NATIVE(bhv_goomba_update),
+```
+
+**Evidence:** Same as "Goombas are Bob-ombs": both models are loaded by
+`script_func_global_1`. Bob-omb Buddies, King Bob-omb and the water
+bombs use their own behaviors and are not changed. `git apply --check`
+passes against `master`, and it builds with the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- The Goomba code reads the second behavior parameter byte as its size.
+  Walking Bob-ombs (`macro_bobomb`, `BOBOMB_BP_STYPE_GENERIC` = 0)
+  become regular Goombas. Bob-ombs that stand still
+  (`macro_bobomb_stationary`, type 1) become huge Goombas, which drop a
+  blue coin when ground-pounded.
+- They can't be picked up or thrown, so places that need a thrown
+  Bob-omb (to break things) can't be done with them.
+- The Goombas don't respawn after you leave, as Bob-ombs do; they act
+  like normal Goombas.
+
+## Goombas move like Bob-ombs
+
+**Source diff:** `cheats/patches/goombas-move-like-bobombs.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/goombas-move-like-bobombs.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 21:31:09
+
+Goombas still look like Goombas, but act like Bob-ombs: they chase
+Mario, light a fuse, blow up, and can be picked up and thrown.
+
+**Mechanism:** Like "Goombas are Bob-ombs", the patch gives `bhvGoomba`
+the commands of `bhvBobomb`, but with no `SET_MODEL`, so the Goomba
+model stays. It also keeps the Goomba's animations and size:
+
+```c
+    LOAD_ANIMATIONS(oAnimations, goomba_seg8_anims_0801DA4C),
+    ...
+    SCALE(/*Unused*/ 0, /*Field*/ 150),
+    CALL_NATIVE(bhv_bobomb_init),
+```
+
+The Bob-omb code uses animation 0 (walking) and animation 1 (held).
+The Goomba's table (`actors/goomba/anims/table.inc.c`) has only
+animation 0 and then `NULL`, so the patch puts the Goomba walk in slot 1
+too. Without that, being picked up would load a `NULL` animation.
+`SCALE` 150 is the size `bhv_goomba_init()` gives a regular Goomba
+(`sGoombaProperties[0].scale` = 1.5); the Bob-omb code doesn't set a
+size.
+
+**Evidence:** Same as "Goombas are Bob-ombs". The Goomba animation table
+is only used by `bhvGoomba` (`grep -rn goomba_seg8_anims_0801DA4C`).
+`git apply --check` passes against `master`, and it builds with the base
+cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- The type caveat of "Goombas are Bob-ombs" applies: huge, tiny and
+  triplet Goombas stand still, and all are regular size.
+- A Goomba has no fuse, so you can't see when it is about to blow up.
+- When one explodes it respawns as a real Bob-omb (the Bob-omb code's
+  respawner uses `bhvBobomb` and `MODEL_BLACK_BOBOMB`).
+- The Bob-omb's hitbox and the place Mario holds it are made for a
+  Bob-omb, so they may not match the Goomba's shape.
+
+## Bob-ombs move like Goombas
+
+**Source diff:** `cheats/patches/bobombs-move-like-goombas.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/bobombs-move-like-goombas.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 21:31:10
+
+Bob-ombs still look like Bob-ombs, but act like Goombas: they wander,
+jump at Mario and are squashed when he lands on them. They never light
+their fuse.
+
+**Mechanism:** Like "Bob-ombs are Goombas", the patch gives `bhvBobomb`
+the commands of `bhvGoomba`, but with no `SET_MODEL`, so the Bob-omb
+model stays, and with the Bob-omb's animations:
+
+```c
+    LOAD_ANIMATIONS(oAnimations, bobomb_seg8_anims_0802396C),
+    ...
+    CALL_NATIVE(bhv_goomba_init),
+```
+
+The Goomba code only uses animation 0, which is the Bob-omb's walk.
+
+**Evidence:** Same as "Bob-ombs are Goombas". `git apply --check` passes
+against `master`, and it builds with the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- The Goomba code sets the size each frame from `sGoombaProperties`, so
+  the Bob-ombs are 1.5 times their normal size. Bob-ombs that stand
+  still (type 1) become huge Goombas: 3.5 times the size, and they drop
+  a blue coin when ground-pounded.
+- They can't be picked up or thrown, so places that need a thrown
+  Bob-omb can't be done with them.

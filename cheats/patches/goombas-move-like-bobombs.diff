@@ -1,0 +1,41 @@
+diff --git a/actors/goomba/anims/table.inc.c b/actors/goomba/anims/table.inc.c
+index 5c60c4e..540c378 100644
+--- a/actors/goomba/anims/table.inc.c
++++ b/actors/goomba/anims/table.inc.c
+@@ -1,6 +1,6 @@
+ // 0x0801DA4C
+ const struct Animation *const goomba_seg8_anims_0801DA4C[] = {
+     &goomba_seg8_anim_0801DA34,
+-    NULL,
++    &goomba_seg8_anim_0801DA34, // Cheat: for the Bob-omb's "held" animation (index 1)
+     NULL,
+ };
+diff --git a/data/behavior_data.c b/data/behavior_data.c
+index 04f95a1..d2dbf0e 100644
+--- a/data/behavior_data.c
++++ b/data/behavior_data.c
+@@ -5167,15 +5167,18 @@ const BehaviorScript bhvFlyGuy[] = {
+ };
+ 
+ const BehaviorScript bhvGoomba[] = {
+-    BEGIN(OBJ_LIST_PUSHABLE),
+-    OR_INT(oFlags, (OBJ_FLAG_COMPUTE_ANGLE_TO_MARIO | OBJ_FLAG_COMPUTE_DIST_TO_MARIO | OBJ_FLAG_SET_FACE_YAW_TO_MOVE_YAW | OBJ_FLAG_UPDATE_GFX_POS_AND_ANGLE)),
+-    DROP_TO_FLOOR(),
++    // Cheat: Goombas keep their model and animation but run the Bob-omb's behavior.
++    BEGIN(OBJ_LIST_DESTRUCTIVE),
++    OR_INT(oFlags, (OBJ_FLAG_PERSISTENT_RESPAWN | OBJ_FLAG_COMPUTE_ANGLE_TO_MARIO | OBJ_FLAG_HOLDABLE | OBJ_FLAG_COMPUTE_DIST_TO_MARIO | OBJ_FLAG_SET_FACE_YAW_TO_MOVE_YAW | OBJ_FLAG_UPDATE_GFX_POS_AND_ANGLE)),
+     LOAD_ANIMATIONS(oAnimations, goomba_seg8_anims_0801DA4C),
++    DROP_TO_FLOOR(),
++    ANIMATE(0),
++    SET_INT(oIntangibleTimer, 0),
+     SET_HOME(),
+-    SET_OBJ_PHYSICS(/*Wall hitbox radius*/ 40, /*Gravity*/ -400, /*Bounciness*/ -50, /*Drag strength*/ 1000, /*Friction*/ 1000, /*Buoyancy*/ 0, /*Unused*/ 0, 0),
+-    CALL_NATIVE(bhv_goomba_init),
++    SCALE(/*Unused*/ 0, /*Field*/ 150),
++    CALL_NATIVE(bhv_bobomb_init),
+     BEGIN_LOOP(),
+-        CALL_NATIVE(bhv_goomba_update),
++        CALL_NATIVE(bhv_bobomb_loop),
+     END_LOOP(),
+ };
+ 
