@@ -2721,3 +2721,90 @@ passes against `master`, and it builds with the base cheat.
   only by the 50 frames of the wind-up.
 - The Bullet Bill still doesn't check for walls until frame 70, as
   before.
+
+## Boos never vanish
+
+**Source diff:** `cheats/patches/boos-never-vanish.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/boos-never-vanish.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 22:27:00
+
+Boos stay solid when Mario looks at them. They keep chasing him, and he
+can punch, kick or jump on them from any side, not only from behind.
+
+**Mechanism:** `boo_vanish_or_appear()`
+(`src/game/behaviors/boo.inc.c`) makes a Boo appear (target opacity 255)
+only when Mario is not facing it, and fade to 40 when he is. The patch
+adds `TRUE ||` to the test, so the Boo always appears:
+
+```c
+    if (TRUE // Cheat: Boos always appear (was no "TRUE ||")
+        || relativeAngleToMario > relativeAngleToMarioThreshhold
+        || relativeMarioFaceAngle < relativeMarioFaceAngleThreshhold) {
+```
+
+**Evidence:** `boo_chase_mario()` calls it. When it returns TRUE
+(opacity over 180), the Boo gets `INTERACT_BOUNCE_TOP` and moves toward
+Mario. When it returns FALSE, the Boo gets interact type 0 and stops,
+so Mario can't hit it. `boo_chase_mario()` is called by small Boos
+(`boo_act_1()`), Big Boos (`big_boo_act_1()`) and the Boo that carries
+the cage (`boo_with_cage_act_1()`). `git apply --check` passes against
+`master`, and it builds with the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Boos also never stop to hide, so they chase Mario all the time.
+- All three Big Boo fights and the Big Boo's Haunt cage Boo get easier.
+- Boos still fade during the hit animation and when they die, as
+  before.
+
+## Enemies drop a blue coin
+
+**Source diff:** `cheats/patches/enemies-drop-a-blue-coin.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/enemies-drop-a-blue-coin.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 22:27:01
+
+Every enemy that dies through the shared enemy code drops one blue coin
+(worth 5) instead of its yellow coins. This covers Goombas, Koopas,
+Spinies, Piranha Plants, Pokeys, Snufits, Fly Guys, Swoops, Monty
+Moles, Skeeters and others.
+
+**Mechanism:** `obj_die_if_health_non_positive()`
+(`src/game/obj_behaviors_2.c`) spawns a blue coin only when
+`oNumLootCoins` is negative (Huge Goombas and the Pokey head, through
+`ATTACK_HANDLER_SQUISHED_WITH_BLUE_COIN`). Otherwise it drops
+`oNumLootCoins` yellow coins. The patch always takes the blue coin path
+and clears the yellow coin count, because the function then calls
+`obj_spawn_loot_yellow_coins()` a second time:
+
+```c
+        if (TRUE) { // Cheat: was o->oNumLootCoins < 0
+            spawn_object(o, MODEL_BLUE_COIN, bhvSpawnedBlueCoin);
+            o->oNumLootCoins = 0; // Cheat: no yellow coins as well
+        } else {
+```
+
+**Evidence:** It is called from `obj_check_attacks()`,
+`obj_act_knockback()`, `obj_act_squished()` and the lava death checks
+in the same file. The behaviors that use these are in `goomba`,
+`koopa`, `spiny`, `piranha_plant`, `fire_piranha_plant`, `pokey`,
+`snufit`, `fly_guy`, `swoop`, `monty_mole`, `skeeter`, `klepto`,
+`wiggler`, `mr_blizzard`, `enemy_lakitu`, `bubba`, `haunted_chair`,
+`mad_piano` and others (`src/game/behaviors/*.inc.c`). `MODEL_BLUE_COIN`
+is a common model in every level. `git apply --check` passes against
+`master`, and it builds with the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Enemies that normally drop no coins also drop a blue coin now.
+- Enemies with their own death code are not changed: Bob-ombs, Boos,
+  Scuttlebugs, Bullies, Chuckyas, Whomps, Amps and bosses.
+- An enemy that normally drops more than 5 coins now drops fewer.
+- More coins can make 100-coin stars much easier.

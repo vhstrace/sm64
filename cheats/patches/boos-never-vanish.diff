@@ -1,0 +1,14 @@
+diff --git a/src/game/behaviors/boo.inc.c b/src/game/behaviors/boo.inc.c
+index f053ef0..bff2870 100644
+--- a/src/game/behaviors/boo.inc.c
++++ b/src/game/behaviors/boo.inc.c
+@@ -141,7 +141,8 @@ static s32 boo_vanish_or_appear(void) {
+ 
+     o->oVelY = 0.0f;
+ 
+-    if (relativeAngleToMario > relativeAngleToMarioThreshhold
++    if (TRUE // Cheat: Boos always appear (was no "TRUE ||")
++        || relativeAngleToMario > relativeAngleToMarioThreshhold
+         || relativeMarioFaceAngle < relativeMarioFaceAngleThreshhold) {
+         if (o->oOpacity == 40) {
+             o->oBooTargetOpacity = 255;

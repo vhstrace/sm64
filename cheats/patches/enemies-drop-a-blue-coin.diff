@@ -1,0 +1,15 @@
+diff --git a/src/game/obj_behaviors_2.c b/src/game/obj_behaviors_2.c
+index f614921..6e6c7a9 100644
+--- a/src/game/obj_behaviors_2.c
++++ b/src/game/obj_behaviors_2.c
+@@ -624,8 +624,9 @@ static void obj_die_if_health_non_positive(void) {
+             spawn_mist_particles();
+         }
+ 
+-        if (o->oNumLootCoins < 0) {
++        if (TRUE) { // Cheat: was o->oNumLootCoins < 0
+             spawn_object(o, MODEL_BLUE_COIN, bhvSpawnedBlueCoin);
++            o->oNumLootCoins = 0; // Cheat: no yellow coins as well
+         } else {
+             obj_spawn_loot_yellow_coins(o, o->oNumLootCoins, 20.0f);
+         }
