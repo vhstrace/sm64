@@ -1,0 +1,13 @@
+diff --git a/src/game/behaviors/bobomb.inc.c b/src/game/behaviors/bobomb.inc.c
+index 2d4b1c2..fe0ff09 100644
+--- a/src/game/behaviors/bobomb.inc.c
++++ b/src/game/behaviors/bobomb.inc.c
+@@ -277,7 +277,7 @@ void bhv_bobomb_loop(void) {
+ 
+             cur_obj_play_sound_1(SOUND_AIR_BOBOMB_LIT_FUSE);
+ 
+-            o->oBobombFuseTimer++;
++            o->oBobombFuseTimer += 10; // Cheat: was o->oBobombFuseTimer++;
+         }
+     }
+ }

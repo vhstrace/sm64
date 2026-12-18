@@ -1,0 +1,30 @@
+diff --git a/src/game/behaviors/thwomp.inc.c b/src/game/behaviors/thwomp.inc.c
+index 41157d3..04675b7 100644
+--- a/src/game/behaviors/thwomp.inc.c
++++ b/src/game/behaviors/thwomp.inc.c
+@@ -35,7 +35,7 @@ void grindel_thwomp_act_idle_at_top(void) {
+     if (o->oTimer == 0) {
+         o->oGrindelThwompRandomTimer = random_float() * 30.0f + 10.0f; // [10, 39]
+     }
+-    if (o->oTimer > o->oGrindelThwompRandomTimer) {
++    if (FALSE) { // Cheat: was o->oTimer > o->oGrindelThwompRandomTimer
+         o->oAction = GRINDEL_THWOMP_ACT_LOWER;
+     }
+ }
+diff --git a/src/game/behaviors/whomp.inc.c b/src/game/behaviors/whomp.inc.c
+index 2aefe25..cc54232 100644
+--- a/src/game/behaviors/whomp.inc.c
++++ b/src/game/behaviors/whomp.inc.c
+@@ -18,6 +18,12 @@ void whomp_play_sfx_from_pound_animation(void) {
+ }
+ 
+ void whomp_init(void) {
++    // Cheat: small Whomps hold still (animation step 1/65536 frame).
++    // Was cur_obj_init_animation_with_accel_and_sound(0, 1.0f);
++    if (o->oBhvParams2ndByte == WHOMP_BP_SMALL) {
++        cur_obj_init_animation_with_accel_and_sound(0, 1.0f / 65536.0f);
++        return;
++    }
+     cur_obj_init_animation_with_accel_and_sound(0, 1.0f);
+     cur_obj_set_pos_to_home();
+ 

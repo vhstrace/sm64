@@ -2528,3 +2528,104 @@ against `master`, and it builds with the base cheat.
   still work.
 - If Mario is in an action that can't enter a cutscene, the release
   waits until he is.
+
+## Thwomps and small Whomps freeze in place
+
+**Source diff:** `cheats/patches/thwomps-and-small-whomps-freeze-in-place.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/thwomps-and-small-whomps-freeze-in-place.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 22:17:38
+
+Every Thwomp (Whomp's Fortress, Tick Tock Clock) and the Grindel in
+Shifting Sand Land rises once when it loads and then stays at the top.
+Small Whomps in Whomp's Fortress stand still where they start and never
+walk or fall on Mario.
+
+**Mechanism:** Thwomps and the Grindel run `bhv_grindel_thwomp_loop()`
+(`src/game/behaviors/thwomp.inc.c`). They start in the raise action,
+then wait at the top for 10 to 39 frames before they drop. The patch
+makes the wait never end:
+
+```c
+    if (FALSE) { // Cheat: was o->oTimer > o->oGrindelThwompRandomTimer
+        o->oAction = GRINDEL_THWOMP_ACT_LOWER;
+```
+
+A small Whomp stays in `whomp_init()` (`src/game/behaviors/whomp.inc.c`)
+until Mario is within 500 units, then patrols and falls on him. The
+patch returns early for small Whomps, so they never leave it. It also
+sets their walk animation to step 1/65536 of a frame per frame, so they
+don't walk in place. (An animation step of 0 means "1 frame per frame"
+in `geo_update_animation_frame()`, so 0 can't be used.)
+
+```c
+    if (o->oBhvParams2ndByte == WHOMP_BP_SMALL) {
+        cur_obj_init_animation_with_accel_and_sound(0, 1.0f / 65536.0f);
+        return;
+    }
+```
+
+**Evidence:** `bhvThwomp`, `bhvThwomp2` and `bhvGrindel` all call
+`bhv_grindel_thwomp_loop()`. Placements: `levels/wf/script.c` (2
+Thwomps, 2 small Whomps), `levels/ttc/script.c` (1 Thwomp) and
+`levels/ssl/script.c` (1 Grindel). The early return also skips the
+pound sound (`whomp_play_sfx_from_pound_animation()`), which would
+otherwise play every frame on a held animation frame 0. The Whomp King
+(`WHOMP_BP_KING`) runs the rest of `whomp_init()` as before. `git apply
+--check` passes against `master`, and it builds with the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Thwomps stay up, not down, so paths under them stay open. Mario can no
+  longer ride one up from the floor. The Tick Tock Clock star "Stomp on
+  the Thwomp" may be harder or not possible.
+- A frozen small Whomp never falls, so Mario can't ground pound its back
+  to beat it, and its 5 coins can't be collected.
+- The Whomp King and the Thwomp-like objects in other levels (Bowser
+  levels' moving blocks, Tox boxes) are not changed.
+- The fight intro of the Whomp King is not affected.
+
+## Bob-omb fuses burn ten times as fast
+
+**Source diff:** `cheats/patches/bob-omb-fuses-burn-ten-times-as-fast.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/bob-omb-fuses-burn-ten-times-as-fast.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 22:17:39
+
+A Bob-omb blows up about a quarter of a second after its fuse is lit,
+instead of after two and a half seconds. This covers Bob-ombs that see
+Mario, and Bob-ombs Mario picks up.
+
+**Mechanism:** While `oBobombFuseLit` is 1, `bhv_bobomb_loop()`
+(`src/game/behaviors/bobomb.inc.c`) adds 1 to `oBobombFuseTimer` each
+frame, and the Bob-omb explodes when the timer passes 150. The patch
+adds 10:
+
+```c
+            o->oBobombFuseTimer += 10; // Cheat: was o->oBobombFuseTimer++;
+```
+
+The timer passes 150 after 16 frames instead of 151.
+
+**Evidence:** The fuse is lit when a patrolling Bob-omb turns to chase
+Mario (`bobomb_act_patrol()`) and when Mario holds one
+(`bobomb_held_loop()`). The tests `oBobombFuseTimer > 150` in
+`generic_bobomb_free_loop()`, `stationary_bobomb_free_loop()` and
+`bobomb_held_loop()` are unchanged. Nothing else reads the timer. The
+smoke test `!(dustPeriodMinus1 & oBobombFuseTimer)` is now true every
+frame, so the fuse smokes every frame. `git apply --check` passes
+against `master`, and it builds with the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Chasing Bob-ombs usually explode before they reach Mario.
+- A Bob-omb Mario picks up makes him drop it and explodes about a
+  quarter second later, so carrying and throwing Bob-ombs is hard.
+- King Bob-omb, the pink Bob-omb Buddies and the Bob-ombs in Bowser
+  fights (mines) are other objects and are not changed.
