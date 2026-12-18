@@ -1,0 +1,14 @@
+diff --git a/src/game/behaviors/goomba.inc.c b/src/game/behaviors/goomba.inc.c
+index b0e5538..45abe0f 100644
+--- a/src/game/behaviors/goomba.inc.c
++++ b/src/game/behaviors/goomba.inc.c
+@@ -152,7 +152,8 @@ static void mark_goomba_as_dead(void) {
+ static void goomba_act_walk(void) {
+     treat_far_home_as_mario(1000.0f);
+ 
+-    obj_forward_vel_approach(o->oGoombaRelativeSpeed * o->oGoombaScale, 0.4f);
++    // Cheat: twice the speed and acceleration (was no "* 2.0f", and 0.4f)
++    obj_forward_vel_approach(o->oGoombaRelativeSpeed * o->oGoombaScale * 2.0f, 0.8f);
+ 
+     // If walking fast enough, play footstep sounds
+     if (o->oGoombaRelativeSpeed > 4.0f / 3.0f) {

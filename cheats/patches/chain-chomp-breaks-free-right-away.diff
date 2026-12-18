@@ -1,0 +1,17 @@
+diff --git a/src/game/behaviors/chain_chomp.inc.c b/src/game/behaviors/chain_chomp.inc.c
+index a718951..07c4982 100644
+--- a/src/game/behaviors/chain_chomp.inc.c
++++ b/src/game/behaviors/chain_chomp.inc.c
+@@ -481,6 +481,12 @@ void bhv_chain_chomp_update(void) {
+  * Update function for wooden post.
+  */
+ void bhv_wooden_post_update(void) {
++    // Cheat: release the chain chomp at once, as if the post was pounded in.
++    if (o->parentObj != o) {
++        o->parentObj->oChainChompReleaseStatus = CHAIN_CHOMP_RELEASED_TRIGGER_CUTSCENE;
++        o->parentObj = o;
++    }
++
+     // When ground pounded by mario, drop by -45 + -20
+     if (!o->oWoodenPostMarioPounding) {
+         if ((o->oWoodenPostMarioPounding = cur_obj_is_mario_ground_pounding_platform())) {

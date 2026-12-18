@@ -2436,3 +2436,95 @@ base cheat.
     `oHealth == 1` and Bowser is held or dancing). In the normal game
     that happens only in the last third of the fight.
 - The ending cutscene and the Grand Star are unchanged.
+
+## Goombas move twice as fast
+
+**Source diff:** `cheats/patches/goombas-move-twice-as-fast.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/goombas-move-twice-as-fast.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 22:12:30
+
+Every Goomba, tiny or huge, walks and chases Mario at twice the normal
+speed and gets up to speed twice as fast. Their walk animation speeds
+up to match.
+
+**Mechanism:** `goomba_act_walk()` (`src/game/behaviors/goomba.inc.c`)
+moves the Goomba's speed toward `oGoombaRelativeSpeed * oGoombaScale`
+by 0.4 per frame. The relative speed is 4/3 when wandering and 20 when
+chasing Mario. The patch doubles both the target speed and the step:
+
+```c
+    obj_forward_vel_approach(o->oGoombaRelativeSpeed * o->oGoombaScale * 2.0f, 0.8f);
+```
+
+**Evidence:** `bhv_goomba_update()` sets the walk animation speed from
+`oForwardVel / oGoombaScale * 0.4`, so the faster speed also gives a
+faster walk. This is the only place the walking Goomba's speed is set.
+The tests on `oGoombaRelativeSpeed` (footstep sound, the jump before a
+chase) are unchanged. `git apply --check` passes against `master`, and
+it builds with the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Goombas turn at the same rate, so a fast chasing Goomba may overshoot
+  Mario more often.
+- Goombas reach the edge of their home area sooner and turn back more
+  often.
+- The Bob-omb swap cheats ("Bob-ombs move like Goombas" and others) use
+  the same function, so they get faster too if combined.
+
+## Chain Chomp breaks free right away
+
+**Source diff:** `cheats/patches/chain-chomp-breaks-free-right-away.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/chain-chomp-breaks-free-right-away.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 22:12:31
+
+In Bob-omb Battlefield, the Chain Chomp breaks free when Mario first
+comes near, without Mario pounding its post. It lunges around, breaks
+its gate and jumps away, so the star behind the gate is open.
+
+**Mechanism:** The Chain Chomp spawns its wooden post as a child
+(`SPAWN_CHILD_WITH_PARAM(... bhvWoodenPost)` in `bhvChainChomp`), so
+the post's `parentObj` is the Chomp. When the post is pounded all the
+way in, `bhv_wooden_post_update()`
+(`src/game/behaviors/chain_chomp.inc.c`) sets the Chomp's
+`oChainChompReleaseStatus` to `CHAIN_CHOMP_RELEASED_TRIGGER_CUTSCENE`
+and sets its own `parentObj` to itself so it does this only once. The
+patch does the same thing at the top of the function, on the post's
+first frame:
+
+```c
+    // Cheat: release the chain chomp at once, as if the post was pounded in.
+    if (o->parentObj != o) {
+        o->parentObj->oChainChompReleaseStatus = CHAIN_CHOMP_RELEASED_TRIGGER_CUTSCENE;
+        o->parentObj = o;
+    }
+```
+
+**Evidence:** The Chomp loads its chain when Mario comes within 3000
+units (`chain_chomp_act_uninitialized()`). In `chain_chomp_act_move()`
+the release status then runs the normal sequence:
+`chain_chomp_released_trigger_cutscene()` (waits until Mario can enter
+the cutscene), `..._lunge_around()`, `..._break_gate()`,
+`..._jump_away()` and `..._end_cutscene()`. The post is the one the
+Chomp spawned, so setting `parentObj = o` keeps the post from writing
+to the Chomp again after it is deleted. `git apply --check` passes
+against `master`, and it builds with the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- The Chomp is a macro object, so it comes back on each visit to the
+  course and breaks free again each time, with its cutscene.
+- The puzzle jingle (`play_puzzle_jingle()`) is not played, since the
+  post is never pounded.
+- Pounding the post now only sinks it. The coins for circling the post
+  still work.
+- If Mario is in an action that can't enter a cutscene, the release
+  waits until he is.
