@@ -911,3 +911,85 @@ base cheat.
   1.5 times as much before the wrap, so the counts that wrap are lower.
 - Huge and tiny Goombas no longer differ in damage (normally 2 and 0).
 - Goombas made by a Goomba triplet spawner also use this.
+
+## Painting warps go to the course of your lives
+
+**Source diff:** `cheats/patches/painting-warps-go-to-the-course-of-your-lives.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/painting-warps-go-to-the-course-of-your-lives.z64`).
+No single-cheat BPS was made. The patch adds a 15-byte table, so code
+after it moves.
+**Recorded:** 2026-12-17 21:13:31
+
+Every painting (and every other painting warp) takes Mario to the course
+whose number is his life count. A new game has 4 lives, so every painting
+goes to course 4, Cool, Cool Mountain. After 15 it starts again from
+course 1.
+
+| Lives | Course |
+| --- | --- |
+| 0 | 15, Rainbow Ride |
+| 1 | 1, Bob-omb Battlefield |
+| 2 | 2, Whomp's Fortress |
+| 3 | 3, Jolly Roger Bay |
+| 4 (a new game) | 4, Cool, Cool Mountain |
+| 5 | 5, Big Boo's Haunt |
+| 6 | 6, Hazy Maze Cave |
+| 7 | 7, Lethal Lava Land |
+| 8 | 8, Shifting Sand Land |
+| 9 | 9, Dire, Dire Docks |
+| 10 | 10, Snowman's Land |
+| 11 | 11, Wet-Dry World |
+| 12 | 12, Tall, Tall Mountain |
+| 13 | 13, Tiny-Huge Island (huge side) |
+| 14 | 14, Tick Tock Clock |
+| 15, 30, 45 ... | 15, Rainbow Ride |
+| 16 | 1, Bob-omb Battlefield, and so on |
+
+**Mechanism:** This uses the idea of the Pokémon Red cheat "Your name picks
+your Pokémon's starting moves". It is the SM64 version of the SMW code
+"Life count picks which map loads".
+
+`initiate_painting_warp()` (`src/game/level_update.c`) warps to the level,
+area and node in the painting's warp node:
+
+```c
+                initiate_warp(warpNode.destLevel & 0x7F, warpNode.destArea, warpNode.destNode, 0);
+```
+
+The patch adds a table of the 15 course levels in course order and warps
+to area 1, node `0x0A` of the course picked by the lives:
+
+```c
+static const u8 sLivesToCourseLevel[] = {
+    LEVEL_BOB, LEVEL_WF,  LEVEL_JRB, LEVEL_CCM, LEVEL_BBH,
+    LEVEL_HMC, LEVEL_LLL, LEVEL_SSL, LEVEL_DDD, LEVEL_SL,
+    LEVEL_WDW, LEVEL_TTM, LEVEL_THI, LEVEL_TTC, LEVEL_RR,
+};
+...
+                initiate_warp(sLivesToCourseLevel[((u8) gMarioState->numLives + 14) % 15], 1,
+                              WARP_NODE_0A, 0);
+```
+
+**Evidence:** Every painting warp node in `levels/castle_inside/script.c`
+goes to node `WARP_NODE_0A` of its course, area 1 (area 2 only for the
+tiny Tiny-Huge Island painting). Each of the 15 course scripts has a
+`WARP_NODE_0A` that points to itself in area 1. `WARP_NODE_0A` is in the
+enum in `src/game/level_update.h`. The painting nodes all have
+`WARP_NO_CHECKPOINT`, so `check_warp_checkpoint()` is skipped as before.
+`git apply --check` passes against `master`, and it builds with the base
+cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- The star select screen comes from the course you land in, so it shows
+  that course's stars.
+- Paintings you can't reach yet (locked doors, star doors) still need the
+  stars. Any open painting works.
+- The tiny Tiny-Huge Island painting goes to the huge side.
+- Warps that are not paintings (the Big Boo's Haunt cage, pipes, the
+  secret levels and Bowser's doors) are not changed.
+- The table moves the code after it, so this patch may not combine well
+  with other patches to `level_update.c`.

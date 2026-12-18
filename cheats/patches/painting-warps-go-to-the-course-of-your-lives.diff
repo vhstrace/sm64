@@ -1,0 +1,28 @@
+diff --git a/src/game/level_update.c b/src/game/level_update.c
+index a6186c3..d2b7974 100644
+--- a/src/game/level_update.c
++++ b/src/game/level_update.c
+@@ -655,6 +655,13 @@ struct WarpNode *get_painting_warp_node(void) {
+ /**
+  * Check is Mario has entered a painting, and if so, initiate a warp.
+  */
++// Course 1 to 15, in course order.
++static const u8 sLivesToCourseLevel[] = {
++    LEVEL_BOB, LEVEL_WF,  LEVEL_JRB, LEVEL_CCM, LEVEL_BBH,
++    LEVEL_HMC, LEVEL_LLL, LEVEL_SSL, LEVEL_DDD, LEVEL_SL,
++    LEVEL_WDW, LEVEL_TTM, LEVEL_THI, LEVEL_TTC, LEVEL_RR,
++};
++
+ void initiate_painting_warp(void) {
+     if (gCurrentArea->paintingWarpNodes != NULL && gMarioState->floor != NULL) {
+         struct WarpNode warpNode;
+@@ -670,7 +677,8 @@ void initiate_painting_warp(void) {
+                     sWarpCheckpointActive = check_warp_checkpoint(&warpNode);
+                 }
+ 
+-                initiate_warp(warpNode.destLevel & 0x7F, warpNode.destArea, warpNode.destNode, 0);
++                initiate_warp(sLivesToCourseLevel[((u8) gMarioState->numLives + 14) % 15], 1,
++                              WARP_NODE_0A, 0);
+                 check_if_should_set_warp_checkpoint(&warpNode);
+ 
+                 play_transition_after_delay(WARP_TRANSITION_FADE_INTO_COLOR, 30, 255, 255, 255, 45);
