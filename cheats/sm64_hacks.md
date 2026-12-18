@@ -1923,3 +1923,100 @@ and it builds with the base cheat.
   Wing Cap flag).
 - The switches still need you to reach their courses to press them, but
   doing so changes nothing.
+
+## Red coin star after 4 red coins
+
+**Source diff:** `cheats/patches/red-coin-star-after-4-red-coins.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/red-coin-star-after-4-red-coins.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 21:44:19
+
+The red coin star (and the red coin star in each Bowser course) appears
+after 4 of the 8 red coins instead of all 8.
+
+**Mechanism:** Each red coin adds 1 to its star's
+`oHiddenStarTriggerCounter` (`bhv_red_coin_loop()`). The star objects
+wait in action 0 until the counter is exactly 8. The patch changes the
+test in both star behaviors to `>= 4`:
+
+- `bhv_hidden_red_coin_star_loop()` (`src/game/behaviors/spawn_star.inc.c`),
+  the course red coin star.
+- `bhv_bowser_course_red_coin_star_loop()` (`src/game/behaviors/hidden_star.inc.c`),
+  the star in the Bowser courses that leads to the key or the fight.
+
+```c
+            if (o->oHiddenStarTriggerCounter >= 4) { // Cheat: was == 8
+```
+
+**Evidence:** `bhv_hidden_red_coin_star_init()` sets the counter to
+`8 - count` (the red coins still in the level), so coins already taken
+before a death or a re-entry still count. The 5-secret star uses its own
+counter test (`== 5`) and is not changed. `git apply --check` passes
+against `master`, and it builds with the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- The red coins left after the star appears can still be taken. They
+  show orange numbers 5 to 7 and play the rising notes as before. The
+  8th coin shows no number, as before. The coins can't make a second
+  star, since the star object is gone once it spawns its star.
+- The red coin count on the pause screen (`gRedCoinsCollected`) keeps
+  showing the real count.
+- The Bowser course red coins (Dark World, Fire Sea, Sky) are changed
+  too.
+
+## Hits don't knock Mario back
+
+**Source diff:** `cheats/patches/hits-dont-knock-mario-back.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/hits-dont-knock-mario-back.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 21:44:20
+
+When an enemy hurts Mario, he loses health and flashes as usual, but he
+is not thrown back and keeps doing what he was doing. A hit that brings
+his health to zero still knocks him back, since that is where he dies.
+
+**Mechanism:** `take_damage_and_knock_back()`
+(`src/game/interaction.c`) handles most enemy hits. It adds the damage
+to `hurtCounter`, then calls
+`drop_and_set_mario_action(m, determine_knockback_action(...), damage)`.
+The patch returns early when the hit leaves Mario with at least one
+segment of health:
+
+```c
+        if (m->health - 0x40 * m->hurtCounter >= 0x100) {
+            m->invincTimer = 30;
+            return FALSE;
+        }
+```
+
+The knockback actions are where Mario goes to `ACT_STANDING_DEATH` when
+health is below `0x100` (`common_ground_knockback_action()` in
+`mario_actions_moving.c`), so a lethal hit must keep them. At their end
+they set `invincTimer = 30`, so the patch gives Mario the same 30 safe
+frames at once. `mario_process_interactions()` makes Mario invulnerable
+while `invincTimer != 0`, so the same enemy can't hit him again every
+frame.
+
+**Evidence:** `determine_knockback_action()` uses the same
+`m->health - 0x40 * m->hurtCounter` value to pick the death-strength
+knockback. `take_damage_and_knock_back()` is used by the generic damage
+interaction (`interact_damage()`), Bubba and the clams, Mr. Blizzard's
+snowballs, and the hit-from-below and bounce-top enemies. `git apply --check` passes against
+`master`, and it builds with the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Two hit paths don't use this function and still knock Mario back:
+  Snufit bullets (`interact_snufit_bullet()`) and fire (burning).
+- Mario keeps holding what he carries when hit, since the drop in
+  `drop_and_set_mario_action()` is skipped.
+- When the caller gets `FALSE` it sets `sDelayInvincTimer`, which only
+  holds off the safe-time countdown for that frame.
+- Mario still makes his hurt sound and the camera still shakes.

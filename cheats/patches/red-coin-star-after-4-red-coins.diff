@@ -1,0 +1,26 @@
+diff --git a/src/game/behaviors/hidden_star.inc.c b/src/game/behaviors/hidden_star.inc.c
+index f041a24..152c37a 100644
+--- a/src/game/behaviors/hidden_star.inc.c
++++ b/src/game/behaviors/hidden_star.inc.c
+@@ -59,7 +59,7 @@ void bhv_bowser_course_red_coin_star_loop(void) {
+ 
+     switch (o->oAction) {
+         case 0:
+-            if (o->oHiddenStarTriggerCounter == 8) {
++            if (o->oHiddenStarTriggerCounter >= 4) { // Cheat: was == 8
+                 o->oAction = 1;
+             }
+             break;
+diff --git a/src/game/behaviors/spawn_star.inc.c b/src/game/behaviors/spawn_star.inc.c
+index 9a0ee30..45f2edc 100644
+--- a/src/game/behaviors/spawn_star.inc.c
++++ b/src/game/behaviors/spawn_star.inc.c
+@@ -162,7 +162,7 @@ void bhv_hidden_red_coin_star_loop(void) {
+ 
+     switch (o->oAction) {
+         case 0:
+-            if (o->oHiddenStarTriggerCounter == 8) {
++            if (o->oHiddenStarTriggerCounter >= 4) { // Cheat: was == 8
+                 o->oAction = 1;
+             }
+             break;

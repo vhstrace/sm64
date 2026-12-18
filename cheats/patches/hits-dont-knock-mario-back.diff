@@ -1,0 +1,19 @@
+diff --git a/src/game/interaction.c b/src/game/interaction.c
+index ea6e455..3a2a184 100644
+--- a/src/game/interaction.c
++++ b/src/game/interaction.c
+@@ -726,6 +726,14 @@ u32 take_damage_and_knock_back(struct MarioState *m, struct Object *o) {
+         }
+ 
+         update_mario_sound_and_camera(m);
++
++        // Cheat: no knockback unless the hit kills Mario (the knockback actions are
++        // where he dies). Give him the 30 safe frames a knockback gives at its end.
++        if (m->health - 0x40 * m->hurtCounter >= 0x100) {
++            m->invincTimer = 30;
++            return FALSE;
++        }
++
+         return drop_and_set_mario_action(m, determine_knockback_action(m, o->oDamageOrCoinValue),
+                                          damage);
+     }
