@@ -1,0 +1,23 @@
+diff --git a/src/game/behaviors/spiny.inc.c b/src/game/behaviors/spiny.inc.c
+index b62eda7..b184cd8 100644
+--- a/src/game/behaviors/spiny.inc.c
++++ b/src/game/behaviors/spiny.inc.c
+@@ -156,13 +156,12 @@ static void spiny_act_thrown_by_lakitu(void) {
+         cur_obj_init_animation_with_sound(0);
+ 
+         if (o->oMoveFlags & OBJ_MOVE_LANDED) {
++            // Cheat: the egg becomes a Bob-omb where it lands, instead of a Spiny.
++            // The Lakitu's Spiny count is not lowered, so it throws 3 in all.
+             cur_obj_play_sound_2(SOUND_OBJ_SPINY_UNK59);
+-            cur_obj_set_model(MODEL_SPINY);
+-            obj_init_animation_with_sound(o, spiny_seg5_anims_05016EAC, 0);
+-            o->oGraphYOffset = -17.0f;
+-
+-            o->oFaceAnglePitch = 0;
+-            o->oAction = SPINY_ACT_WALK;
++            spawn_object(o, MODEL_BLACK_BOBOMB, bhvBobomb);
++            obj_mark_for_deletion(o);
++            return;
+         } else if (o->oMoveFlags & OBJ_MOVE_HIT_WALL) {
+             o->oMoveAngleYaw = cur_obj_reflect_move_angle_off_wall();
+         }

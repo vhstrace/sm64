@@ -2629,3 +2629,95 @@ against `master`, and it builds with the base cheat.
   quarter second later, so carrying and throwing Bob-ombs is hard.
 - King Bob-omb, the pink Bob-omb Buddies and the Bob-ombs in Bowser
   fights (mines) are other objects and are not changed.
+
+## Lakitu throws Bob-ombs instead of Spinies
+
+**Source diff:** `cheats/patches/lakitu-throws-bob-ombs-instead-of-spinies.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/lakitu-throws-bob-ombs-instead-of-spinies.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 22:22:49
+
+The Lakitus in Rainbow Ride and Tiny-Huge Island still throw a Spiny
+egg, but the egg turns into a black Bob-omb where it lands. The Bob-omb
+walks around and chases Mario like any other Bob-omb.
+
+**Mechanism:** When a thrown egg lands, `spiny_act_thrown_by_lakitu()`
+(`src/game/behaviors/spiny.inc.c`) changes its model to `MODEL_SPINY`
+and starts the Spiny walk action. The patch spawns a Bob-omb at that
+spot and deletes the egg:
+
+```c
+            cur_obj_play_sound_2(SOUND_OBJ_SPINY_UNK59);
+            spawn_object(o, MODEL_BLACK_BOBOMB, bhvBobomb);
+            obj_mark_for_deletion(o);
+            return;
+```
+
+**Evidence:** Both levels load `script_func_global_1`, which has
+`MODEL_BLACK_BOBOMB` (`levels/rr/script.c`, `levels/thi/script.c`).
+`bhvBobomb` starts with `DROP_TO_FLOOR()` and `SET_HOME()`. Spawning it
+from the landed egg puts it on a real floor. (Spawning it from the
+Lakitu would drop it to a floor height of -11000 over a pit.) A new
+object's fields are zeroed (`src/game/spawn_object.c`), so its
+`oBhvParams2ndByte` is `BOBOMB_BP_STYPE_GENERIC` (0), the walking kind,
+and it drops a coin when beaten. The bob-omb respawner
+(`bhv_respawner_loop()`) spawns Bob-ombs with `spawn_object()` the same
+way. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- A Lakitu holds at most 3 Spinies at a time (`oEnemyLakituNumSpinies
+  < 3`), and the count goes down only when a Spiny is beaten or
+  despawns. The Bob-ombs never lower it, so each Lakitu throws 3 eggs
+  in all on each visit, then stops.
+- An exploded Bob-omb leaves a respawner where it landed, as all
+  walking Bob-ombs do. It comes back when Mario is 3000 units away.
+- The egg still looks like a Spiny egg in the air.
+- An egg that lands in a pit or deep water may not count as landed and
+  falls on as before.
+
+## Bullet Bill fires without a wind-up
+
+**Source diff:** `cheats/patches/bullet-bill-fires-without-a-wind-up.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/bullet-bill-fires-without-a-wind-up.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 22:22:50
+
+The Bullet Bill in Whomp's Fortress (acts 2 to 6) fires the moment
+Mario comes into range, instead of creeping out of its cannon and
+shaking for almost a second first.
+
+**Mechanism:** `bullet_bill_act_2()`
+(`src/game/behaviors/bullet_bill.inc.c`) creeps forward for 40 frames,
+shakes for 10, then flies at speed 30 from frame 50 (with the cannon
+sound at frame 50). The patch sets the timer to 50 at the start:
+
+```c
+    // Cheat: skip the 50-frame wind-up and fire at once.
+    if (o->oTimer < 50) {
+        o->oTimer = 50;
+    }
+```
+
+**Evidence:** `bullet_bill_act_1()` starts action 2 when Mario is 400
+to 1500 units away and in front. The action change resets `oTimer` to 0
+after the behavior runs (`src/engine/behavior_script.c`), so on its
+first frame action 2 sees 0, sets 50, and plays the cannon sound
+(`oTimer == 50`). The flight still ends at frame 150 or on a wall hit,
+and the Bullet Bill reloads and can fire again right away. There is one
+Bullet Bill in the game (`levels/wf/script.c`). `git apply --check`
+passes against `master`, and it builds with the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Flight speed and homing are unchanged. Shots come closer together
+  only by the 50 frames of the wind-up.
+- The Bullet Bill still doesn't check for walls until frame 70, as
+  before.

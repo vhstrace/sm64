@@ -1,0 +1,16 @@
+diff --git a/src/game/behaviors/bullet_bill.inc.c b/src/game/behaviors/bullet_bill.inc.c
+index 64056cd..a964ce3 100644
+--- a/src/game/behaviors/bullet_bill.inc.c
++++ b/src/game/behaviors/bullet_bill.inc.c
+@@ -27,6 +27,11 @@ void bullet_bill_act_1(void) {
+ }
+ 
+ void bullet_bill_act_2(void) {
++    // Cheat: skip the 50-frame wind-up and fire at once.
++    if (o->oTimer < 50) {
++        o->oTimer = 50;
++    }
++
+     if (o->oTimer < 40) {
+         o->oForwardVel = 3.0f;
+     } else if (o->oTimer < 50) {
