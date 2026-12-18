@@ -1,0 +1,15 @@
+diff --git a/src/game/ingame_menu.c b/src/game/ingame_menu.c
+index 0ac715b..7244a5c 100644
+--- a/src/game/ingame_menu.c
++++ b/src/game/ingame_menu.c
+@@ -1987,7 +1987,9 @@ void render_dialog_entries(void) {
+ #else
+     dialogTable = segmented_to_virtual(seg2_dialog_table);
+ #endif
+-    dialog = segmented_to_virtual(dialogTable[gDialogID]);
++    // Cheat: show the text from halfway around the table. gDialogID itself
++    // is not changed, so the game still acts on the real dialog.
++    dialog = segmented_to_virtual(dialogTable[(gDialogID + DIALOG_COUNT / 2) % DIALOG_COUNT]);
+ 
+     // if the dialog entry is invalid, set the ID to DIALOG_NONE.
+     if (dialog == segmented_to_virtual(NULL)) {

@@ -1185,3 +1185,60 @@ builds with the base cheat.
   charge, Eyerok's hands) may attack the wrong way, which can make the
   fights hard or impossible. The small Whomps also turn away before they
   fall.
+
+## Every sign and character says the wrong text
+
+**Source diff:** `cheats/patches/every-sign-and-character-says-the-wrong-text.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/every-sign-and-character-says-the-wrong-text.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 21:26:35
+
+Every dialog box (signs, Bob-omb Buddies, Toads, Lakitu, Bowser, the
+star and key messages) shows the text that is 85 places away in the
+dialog table, so every message is one from another part of the game.
+
+**Mechanism:** The game has 170 dialog texts, `DIALOG_000` to
+`DIALOG_169` (`include/dialog_ids.h`). Everything that opens a dialog
+box sets `gDialogID` (`create_dialog_box()` and the other functions in
+`src/game/ingame_menu.c`). `render_dialog_entries()` then reads the text
+with:
+
+```c
+    dialog = segmented_to_virtual(dialogTable[gDialogID]);
+```
+
+The patch only changes the index of this read:
+
+```c
+    dialog = segmented_to_virtual(dialogTable[(gDialogID + DIALOG_COUNT / 2) % DIALOG_COUNT]);
+```
+
+`DIALOG_COUNT / 2` is 85, half the table, so the text comes from far
+away in the game and not from a neighbor (neighbors are often the same
+character). `gDialogID` itself is not changed, so the game still acts
+on the real dialog: the sound it plays, the Yes/No choice, the star
+count and other numbers it fills in, and the cutscene checks that wait
+for a dialog all still use the real ID.
+
+**Evidence:** `seg2_dialog_table` (`text/define_text.inc.c`) has all
+170 entries from `text/us/dialogs.h` and then `NULL`, so every index
+from 0 to 169 is a real text. The box's size (lines per box, left
+offset, width) comes from the shown entry, so the box fits its text.
+`git apply --check` passes against `master`, and it builds with the base
+cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- The Yes/No choice follows the real dialog. Only the cap switches ask
+  for an answer this way (`create_dialog_box_with_response()`, used by
+  `capswitch.inc.c`). Their box may show text with no "Yes / No" in it;
+  the choice arrow still works, but you can't see what it is choosing.
+  Other texts that ask a question show with no choice to make.
+- Texts with a number in them (the star count, the coin count) fill in
+  the number the real dialog gives, which may be some other number.
+- Peach's letter at the start uses its own function
+  (`print_peach_letter_message()`), and is not changed. The course names,
+  star names and menu text are not dialogs and are not changed.
