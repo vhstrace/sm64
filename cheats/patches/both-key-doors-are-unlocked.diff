@@ -1,0 +1,15 @@
+diff --git a/src/game/save_file.c b/src/game/save_file.c
+index 85e5df1..4f466b6 100644
+--- a/src/game/save_file.c
++++ b/src/game/save_file.c
+@@ -479,7 +479,9 @@ u32 save_file_get_flags(void) {
+     if (gCurrCreditsEntry != NULL || gCurrDemoInput != NULL) {
+         return 0;
+     }
+-    return gSaveBuffer.files[gCurrSaveFileNum - 1][0].flags;
++    // Cheat: both key doors are always unlocked.
++    return gSaveBuffer.files[gCurrSaveFileNum - 1][0].flags
++           | SAVE_FLAG_UNLOCKED_BASEMENT_DOOR | SAVE_FLAG_UNLOCKED_UPSTAIRS_DOOR;
+ }
+ 
+ /**

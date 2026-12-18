@@ -1,0 +1,15 @@
+diff --git a/src/game/save_file.c b/src/game/save_file.c
+index 85e5df1..b20a93c 100644
+--- a/src/game/save_file.c
++++ b/src/game/save_file.c
+@@ -479,7 +479,9 @@ u32 save_file_get_flags(void) {
+     if (gCurrCreditsEntry != NULL || gCurrDemoInput != NULL) {
+         return 0;
+     }
+-    return gSaveBuffer.files[gCurrSaveFileNum - 1][0].flags;
++    // Cheat: all three cap switches are always pressed.
++    return gSaveBuffer.files[gCurrSaveFileNum - 1][0].flags
++           | SAVE_FLAG_HAVE_WING_CAP | SAVE_FLAG_HAVE_METAL_CAP | SAVE_FLAG_HAVE_VANISH_CAP;
+ }
+ 
+ /**

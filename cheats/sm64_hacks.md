@@ -1832,3 +1832,94 @@ with the base cheat.
 - Blue coins are the same as before.
 - Course coin records are saved from `numCoins`, so they will be much
   higher than normal.
+
+## Both key doors are unlocked
+
+**Source diff:** `cheats/patches/both-key-doors-are-unlocked.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/both-key-doors-are-unlocked.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 21:39:01
+
+The basement door and the upstairs door in the castle open from the
+start of a new game, with no Bowser key. Star doors still need their
+stars.
+
+**Mechanism:** Every save flag check goes through
+`save_file_get_flags()` (`src/game/save_file.c`). The patch ORs in the
+two "door unlocked" flags each time:
+
+```c
+    // Cheat: both key doors are always unlocked.
+    return gSaveBuffer.files[gCurrSaveFileNum - 1][0].flags
+           | SAVE_FLAG_UNLOCKED_BASEMENT_DOOR | SAVE_FLAG_UNLOCKED_UPSTAIRS_DOOR;
+```
+
+`interact_warp_door()` (`src/game/interaction.c`) lets Mario through a
+key door when its `SAVE_FLAG_UNLOCKED_*_DOOR` is set. The flags are not
+written to the save file. `save_file_set_flags()` writes to
+`gSaveBuffer` directly, so the cheat works on any file, old or new, and
+the file is unchanged without it.
+
+**Evidence:** The key doors check these flags at `interaction.c` lines
+910 and 924. `save_file_get_flags()` still returns 0 in the demo and the
+credits. `save_file_exists()` reads `gSaveBuffer` itself, so empty files
+still show as empty. `git apply --check` passes against `master`, and it
+builds with the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- The game treats the upstairs door as unlocked the same way as after
+  Bowser in the Fire Sea. In Dire, Dire Docks, Bowser's sub is gone and
+  its poles are there from the start (`ddd_sub.inc.c`,
+  `ddd_pole.inc.c`), so the sub's star mission can't be done the normal
+  way.
+- Beating Bowser no longer gives a key to keep
+  (`save_file_collect_star_or_key()` gives one only if the door is not
+  unlocked). The key cutscene may still play.
+
+## All three cap switches are pressed
+
+**Source diff:** `cheats/patches/all-three-cap-switches-are-pressed.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/all-three-cap-switches-are-pressed.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 21:39:02
+
+The red, green and blue cap boxes are solid from the start of a new
+game, so the Wing, Metal and Vanish Caps can be had at once. The switches
+show as pressed.
+
+**Mechanism:** As in "Both key doors are unlocked", the patch ORs flags
+into what `save_file_get_flags()` returns, this time the three cap
+flags:
+
+```c
+    // Cheat: all three cap switches are always pressed.
+    return gSaveBuffer.files[gCurrSaveFileNum - 1][0].flags
+           | SAVE_FLAG_HAVE_WING_CAP | SAVE_FLAG_HAVE_METAL_CAP | SAVE_FLAG_HAVE_VANISH_CAP;
+```
+
+The cap switch (`capswitch.inc.c`) and the cap boxes
+(`exclamation_box.inc.c`) both test `save_file_get_flags() &
+sCapSaveFlags[...]` to know if the switch was pressed.
+
+**Evidence:** `sCapSaveFlags` (`src/game/behavior_actions.c`) lists
+these three flags in the order wing, metal, vanish. The flags are not
+written to the save file. `git apply --check` passes against `master`,
+and it builds with the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- The cap courses (the Tower of the Wing Cap, Cavern of the Metal Cap,
+  Vanish Cap Under the Moat) skip their opening text, since
+  `load_level_init_text()` shows it only when the cap flag is not set.
+- The sun ray in the castle that points to the Tower of the Wing Cap
+  after 10 stars is not shown (`geo_misc.c` shows it only without the
+  Wing Cap flag).
+- The switches still need you to reach their courses to press them, but
+  doing so changes nothing.
