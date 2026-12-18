@@ -1,0 +1,34 @@
+diff --git a/src/game/mario_actions_moving.c b/src/game/mario_actions_moving.c
+index 9da6abb..94850da 100644
+--- a/src/game/mario_actions_moving.c
++++ b/src/game/mario_actions_moving.c
+@@ -280,6 +280,10 @@ s32 update_sliding(struct MarioState *m, f32 stopSpeed) {
+     return stopped;
+ }
+ 
++// Cheat: TRUE while update_walking_speed() runs, so walking up a slope
++// does not slow Mario down.
++static s8 sNoUphillSlowdown = FALSE;
++
+ void apply_slope_accel(struct MarioState *m) {
+     f32 slopeAccel;
+ 
+@@ -313,7 +317,7 @@ void apply_slope_accel(struct MarioState *m) {
+ 
+         if (floorDYaw > -0x4000 && floorDYaw < 0x4000) {
+             m->forwardVel += slopeAccel * steepness;
+-        } else {
++        } else if (!sNoUphillSlowdown) {
+             m->forwardVel -= slopeAccel * steepness;
+         }
+     }
+@@ -461,7 +465,9 @@ void update_walking_speed(struct MarioState *m) {
+ 
+     m->faceAngle[1] =
+         m->intendedYaw - approach_s32((s16)(m->intendedYaw - m->faceAngle[1]), 0, 0x800, 0x800);
++    sNoUphillSlowdown = TRUE;
+     apply_slope_accel(m);
++    sNoUphillSlowdown = FALSE;
+ }
+ 
+ s32 should_begin_sliding(struct MarioState *m) {

@@ -1242,3 +1242,109 @@ cheat.
 - Peach's letter at the start uses its own function
   (`print_peach_letter_message()`), and is not changed. The course names,
   star names and menu text are not dialogs and are not changed.
+
+## Slopes don't slow Mario down
+
+**Source diff:** `cheats/patches/slopes-dont-slow-mario-down.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/slopes-dont-slow-mario-down.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 21:28:08
+
+Mario walks and runs up slopes at full speed. Running down a slope
+still speeds him up, as before.
+
+**Mechanism:** `update_walking_speed()`
+(`src/game/mario_actions_moving.c`) sets Mario's speed for walking,
+walking while holding something, walking with a heavy object, crawling
+and turning around. At its end it calls `apply_slope_accel()`, which
+adds speed when Mario faces downhill and takes it away when he faces
+uphill:
+
+```c
+        if (floorDYaw > -0x4000 && floorDYaw < 0x4000) {
+            m->forwardVel += slopeAccel * steepness;
+        } else {
+            m->forwardVel -= slopeAccel * steepness;
+        }
+```
+
+The patch adds a flag that `update_walking_speed()` sets only around
+its call, and skips the uphill line while it is set:
+
+```c
+        } else if (!sNoUphillSlowdown) {
+            m->forwardVel -= slopeAccel * steepness;
+        }
+```
+
+`apply_slope_accel()` is also used by sliding, landing, the shell, the
+move punch and running while on fire. The flag is not set there, so
+those still slow down uphill.
+
+**Evidence:** Walking up a slope slows Mario by 1.7 x steepness each
+frame on normal ground, 2.7 on slippery ground and 5.3 on very slippery
+ground (the `switch (slopeClass)` in `apply_slope_accel()`). Walking
+speeds him up by at most 1.1 a frame (`update_walking_speed()`). On a
+steep slippery slope the speed goes below 0, and `should_begin_sliding()`
+then starts a slide because `movingBackward` is true. Without the uphill
+line his speed never drops, so he doesn't slide back. `git apply
+--check` passes against `master`, and it builds with the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Mario can walk up slopes that normally make him slide back, such as
+  the slippery slopes in Cool, Cool Mountain and Snowman's Land. This
+  may skip parts of some courses.
+- If he stops or turns around on a slippery slope he still slides, as
+  before (`INPUT_ABOVE_SLIDE` still starts a slide when he is not
+  walking uphill).
+- A jump from a steep slope while facing uphill is still the short
+  "steep jump" that pushes him back. "Mario walks and jumps up steep
+  slopes" also removes that.
+
+## Mario walks and jumps up steep slopes
+
+**Source diff:** `cheats/patches/mario-walks-and-jumps-up-steep-slopes.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/mario-walks-and-jumps-up-steep-slopes.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 21:28:09
+
+Steep slopes no longer stop Mario. He walks up them at full speed, and
+a jump from a steep slope is a normal jump, not the short "steep jump"
+that pushes him back down.
+
+**Mechanism:** This has the change from "Slopes don't slow Mario down"
+(walking up a slope doesn't take away speed in `apply_slope_accel()`),
+plus one more. `mario_floor_is_steep()` (`src/game/mario.c`) says if the
+floor is too steep to jump from while facing uphill. Its result picks
+`set_steep_jump_action()` instead of the normal jump in
+`set_jump_from_landing()` and `set_jumping_action()`. The patch makes it
+always say no:
+
+```c
+        result = m->floor->normal.y <= normY;
+        // Cheat: no floor is steep, so jumps up a slope are normal jumps.
+        result = FALSE;
+```
+
+**Evidence:** `mario_floor_is_steep()` is called only at those two
+places in `mario.c` (`grep -rn mario_floor_is_steep src`). A steep
+floor is one steeper than 30 degrees on normal ground (20 on slippery,
+15 on very slippery), checked only when Mario is not facing downhill.
+`git apply --check` passes against `master`, and it builds with the base
+cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- All the caveats of "Slopes don't slow Mario down" apply.
+- Jumps from steep slopes can now reach places the steep jump kept him
+  from, which may skip parts of some courses.
+- Landing on a floor steeper than about 73 degrees still pushes him off
+  it (`common_landing_cancels()` checks `normal.y < 0.2923717f` itself,
+  not with `mario_floor_is_steep()`).
