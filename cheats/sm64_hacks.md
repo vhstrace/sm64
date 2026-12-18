@@ -2020,3 +2020,107 @@ snowballs, and the hit-from-below and bounce-top enemies. `git apply --check` pa
 - When the caller gets `FALSE` it sets `sDelayInvincTimer`, which only
   holds off the safe-time countdown for that frame.
 - Mario still makes his hurt sound and the camera still shakes.
+
+## Skip Peach's letter and the Lakitu intro
+
+**Source diff:** `cheats/patches/skip-peachs-letter-and-the-lakitu-intro.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/skip-peachs-letter-and-the-lakitu-intro.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 21:48:53
+
+A new game starts with Mario standing on the castle grounds. Peach's
+letter, the Lakitu flyover and the pipe Mario jumps out of are skipped.
+
+**Mechanism:** `init_level()` (`src/game/level_update.c`) picks Mario's
+first action. When the save file doesn't exist yet it sets
+`ACT_INTRO_CUTSCENE`. That action's first step sets
+`CAM_EVENT_START_INTRO`, which runs the camera cutscene with Peach's
+letter and Lakitu, then raises the pipe. The patch makes the test always
+take the "file exists" branch:
+
+```c
+                    if (TRUE) { // Cheat: was save_file_exists(gCurrSaveFileNum - 1)
+                        set_mario_action(gMarioState, ACT_IDLE, 0);
+```
+
+**Evidence:** `act_intro_cutscene()` and its steps
+(`intro_cutscene_hide_hud_and_mario()` to
+`intro_cutscene_set_mario_to_idle()`, `mario_actions_cutscene.c`) are
+the only code that starts the intro camera event. Mario's spawn point
+(`MARIO_POS`, `levels/castle_grounds/script.c`, -1328, 260, 4664) is
+where the pipe stands. `git apply --check` passes against `master`, and
+it builds with the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Mario appears where the pipe would be, at the top of the pipe's
+  height, so he may drop a short way to the ground first.
+- The level opens with the star-shaped fade instead of the slow white
+  fade of the intro.
+- Peach's letter text is not shown at all. Nothing else in the game
+  needs it.
+- The file is still saved for the first time at the first star or other
+  save point, as before.
+
+## Debug level select is on
+
+**Source diff:** `cheats/patches/debug-level-select-is-on.diff`
+**Changes:** built on the Mac without the base cheat (`untagged/debug-level-select-is-on.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 21:48:54
+
+Pressing Start at the title screen opens the developers' level select
+("SELECT STAGE") instead of the file select. Every level, including the
+Bowser fights and the castle areas, can be picked by number.
+
+**Mechanism:** `gDebugLevelSelect` (`src/game/main.c`) is `FALSE` in
+the shipped game, and nothing sets it to `TRUE`. The patch starts it as
+`TRUE`:
+
+```c
+s8 gDebugLevelSelect = TRUE; // Cheat: was FALSE
+```
+
+`intro_regular()` (`src/menu/title_screen.c`) returns level ID
+`100 + gDebugLevelSelect`, and the intro level script jumps to the level
+select on 101. `intro_level_select()` then reads the controller:
+
+- A or D-pad down: next level. B or D-pad up: previous level.
+- D-pad right / left: 10 levels forward / back.
+- Start: play that level.
+- Z + Start + C-left + C-right: turn the level select off and go to the
+  normal game.
+
+**Evidence:** The flag is also read by:
+
+- `play_mode_paused()`: "Exit Course" goes back to the level select.
+- `level_update.c` warp code: a death, a star exit, a fall off the
+  level and a game over all go back to the level select (the warp ops
+  with `WARP_OP_TRIGGERS_LEVEL_SELECT`, `0x10`).
+- `lvl_set_current_level()`: the act select screen is skipped.
+- `init_level()`: Mario's start action is not set, so there is no intro
+  cutscene.
+- `update_mario_health()` (`mario.c`): no damage from poison gas, and
+  no slow health loss in deep or cold water.
+
+`git apply --check` passes against `master`, and it builds.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Built without the base cheat "Skip the logo and Mario head at power
+  on". That cheat goes straight to the file select, which would never
+  reach the level select. The logo and the Mario head screen are shown
+  as normal.
+- The level select always plays save file 4 and act 6
+  (`gCurrSaveFileNum = 4; gCurrActNum = 6;`). Stars collected are saved
+  to file 4.
+- Level numbers with no level in them (`LEVEL_UNKNOWN_*`) are in the
+  list and will most likely crash.
+- It covers the "Turn on the debug level select" item under "Disabled
+  code" too.

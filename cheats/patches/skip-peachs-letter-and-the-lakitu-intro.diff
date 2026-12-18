@@ -1,0 +1,13 @@
+diff --git a/src/game/level_update.c b/src/game/level_update.c
+index a6186c3..20a599e 100644
+--- a/src/game/level_update.c
++++ b/src/game/level_update.c
+@@ -1182,7 +1182,7 @@ s32 init_level(void) {
+                 set_mario_action(gMarioState, ACT_IDLE, 0);
+             } else if (!gDebugLevelSelect) {
+                 if (gMarioState->action != ACT_UNINITIALIZED) {
+-                    if (save_file_exists(gCurrSaveFileNum - 1)) {
++                    if (TRUE) { // Cheat: was save_file_exists(gCurrSaveFileNum - 1)
+                         set_mario_action(gMarioState, ACT_IDLE, 0);
+                     } else {
+                         set_mario_action(gMarioState, ACT_INTRO_CUTSCENE, 0);

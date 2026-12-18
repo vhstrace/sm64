@@ -1,0 +1,13 @@
+diff --git a/src/game/main.c b/src/game/main.c
+index 4d8bf9b..b40f7a2 100644
+--- a/src/game/main.c
++++ b/src/game/main.c
+@@ -52,7 +52,7 @@ s8 sAudioEnabled = TRUE;
+ u32 gNumVblanks = 0;
+ s8 gResetTimer = 0;
+ s8 gNmiResetBarsTimer = 0;
+-s8 gDebugLevelSelect = FALSE;
++s8 gDebugLevelSelect = TRUE; // Cheat: was FALSE
+ s8 D_8032C650 = 0;
+ 
+ s8 gShowProfiler = FALSE;
