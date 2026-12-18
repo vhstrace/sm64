@@ -1,0 +1,13 @@
+diff --git a/src/game/behaviors/goomba.inc.c b/src/game/behaviors/goomba.inc.c
+index b0e5538..a3bb68d 100644
+--- a/src/game/behaviors/goomba.inc.c
++++ b/src/game/behaviors/goomba.inc.c
+@@ -114,7 +114,7 @@ void bhv_goomba_init(void) {
+     obj_set_hitbox(o, &sGoombaHitbox);
+ 
+     o->oDrawingDistance = sGoombaProperties[o->oGoombaSize].drawDistance;
+-    o->oDamageOrCoinValue = sGoombaProperties[o->oGoombaSize].damage;
++    o->oDamageOrCoinValue = gMarioState->numCoins;
+ 
+     o->oGravity = -8.0f / 3.0f * o->oGoombaScale;
+ }

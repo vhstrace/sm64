@@ -855,3 +855,59 @@ passes against `master`, and it builds with the base cheat.
 - Inside the pyramid, the sand pushes by your stars, so it gets stronger
   as the game goes on.
 - Sand that sinks Mario (quicksand without a push) is not changed.
+
+## Goombas hurt as much as your coin count
+
+**Source diff:** `cheats/patches/goombas-hurt-as-much-as-your-coin-count.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/goombas-hurt-as-much-as-your-coin-count.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 19:51:37
+
+Each Goomba's damage is the number of coins Mario has when the Goomba
+appears, in health wedges (the power meter has 8). With 0 coins Goombas
+do no damage. With 1 coin a Goomba hurts like a normal Goomba, and with 8
+or more coins one hit takes all of Mario's health.
+
+**Mechanism:** This uses the idea of the Pokémon Red cheat "Your name picks your
+Pokémon's starting moves": a value from a ROM table is read from RAM.
+
+`bhv_goomba_init()` (`src/game/behaviors/goomba.inc.c`) takes the damage from
+a table by Goomba size:
+
+```c
+static struct GoombaProperties sGoombaProperties[] = {
+    { 1.5f, SOUND_OBJ_ENEMY_DEATH_HIGH, 4000, 1 },
+    { 3.5f, SOUND_OBJ_ENEMY_DEATH_LOW, 4000, 2 },
+    { 0.5f, SOUND_OBJ_ENEMY_DEATH_HIGH, 1500, 0 },
+};
+...
+    o->oDamageOrCoinValue = sGoombaProperties[o->oGoombaSize].damage;
+```
+
+The patch uses Mario's coins for every size:
+
+```c
+    o->oDamageOrCoinValue = gMarioState->numCoins;
+```
+
+**Evidence:** `take_damage_from_interact_object()` (`src/game/interaction.c`)
+reads `oDamageOrCoinValue`, adds half again when Mario has no cap, sets it to
+0 with the Metal Cap, and does `m->hurtCounter += 4 * damage`. Each count of
+`hurtCounter` takes `0x40` health, so 1 damage is one wedge (`0x100`).
+`gMarioState` is declared in `src/game/level_update.h`, and other behaviors
+use it. `git apply --check` passes against `master`, and it builds with the
+base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- The damage is set when each Goomba appears, from the coins Mario had
+  then. Goombas that were already there keep their damage when Mario
+  picks up more coins.
+- `hurtCounter` is a `u8`, so `4 * damage` wraps at 256: 64 coins hurt
+  like 0 (no damage), 65 like 1 and so on. Without a cap the damage is
+  1.5 times as much before the wrap, so the counts that wrap are lower.
+- Huge and tiny Goombas no longer differ in damage (normally 2 and 0).
+- Goombas made by a Goomba triplet spawner also use this.
