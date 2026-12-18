@@ -1,0 +1,16 @@
+diff --git a/src/game/mario.c b/src/game/mario.c
+index 32c63c9..d50c767 100644
+--- a/src/game/mario.c
++++ b/src/game/mario.c
+@@ -522,6 +522,11 @@ struct Surface *resolve_and_return_wall_collisions(Vec3f pos, f32 offset, f32 ra
+     struct WallCollisionData collisionData;
+     struct Surface *wall = NULL;
+ 
++    // Cheat: Mario is never pushed out of walls.
++    if (TRUE) {
++        return NULL;
++    }
++
+     collisionData.x = pos[0];
+     collisionData.y = pos[1];
+     collisionData.z = pos[2];

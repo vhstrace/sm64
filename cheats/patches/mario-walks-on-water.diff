@@ -1,0 +1,22 @@
+diff --git a/src/game/mario_step.c b/src/game/mario_step.c
+index 9f442fc..71374b4 100644
+--- a/src/game/mario_step.c
++++ b/src/game/mario_step.c
+@@ -278,7 +278,7 @@ static s32 perform_ground_quarter_step(struct MarioState *m, Vec3f nextPos) {
+         return GROUND_STEP_HIT_WALL_STOP_QSTEPS;
+     }
+ 
+-    if ((m->action & ACT_FLAG_RIDING_SHELL) && floorHeight < waterLevel) {
++    if (floorHeight < waterLevel) { // Cheat: was (m->action & ACT_FLAG_RIDING_SHELL) && ...
+         floorHeight = waterLevel;
+         floor = &gWaterSurfacePseudoFloor;
+         floor->originOffset = floorHeight; //! Wrong origin offset (no effect)
+@@ -421,7 +421,7 @@ s32 perform_air_quarter_step(struct MarioState *m, Vec3f intendedPos, u32 stepAr
+         return AIR_STEP_HIT_WALL;
+     }
+ 
+-    if ((m->action & ACT_FLAG_RIDING_SHELL) && floorHeight < waterLevel) {
++    if (floorHeight < waterLevel) { // Cheat: was (m->action & ACT_FLAG_RIDING_SHELL) && ...
+         floorHeight = waterLevel;
+         floor = &gWaterSurfacePseudoFloor;
+         floor->originOffset = floorHeight; //! Incorrect origin offset (no effect)

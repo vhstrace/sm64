@@ -2224,3 +2224,96 @@ the time in the air is the same. `git apply --check` passes against
   instead of 1.5.
 - Mario hits walls at twice the speed. Wall bonks still work, but thin
   walls and edges may be skipped more often at 96 units a frame.
+
+## Mario walks through walls
+
+**Source diff:** `cheats/patches/mario-walks-through-walls.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/mario-walks-through-walls.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 21:58:09
+
+Walls don't stop Mario. He walks, runs, jumps and swims through them,
+as long as there is floor on the other side.
+
+**Mechanism:** `resolve_and_return_wall_collisions()`
+(`src/game/mario.c`) finds the walls near a point, pushes the point out
+of them and returns the last wall. Only Mario's code calls it. The patch
+returns `NULL` at the top, so the point is never pushed and no wall is
+reported:
+
+```c
+    // Cheat: Mario is never pushed out of walls.
+    if (TRUE) {
+        return NULL;
+    }
+```
+
+**Evidence:** The callers are the ground and air quarter steps
+(`perform_ground_quarter_step()`, `perform_air_quarter_step()`,
+`mario_step.c`), the swimming step (`mario_actions_submerged.c`), the
+ceiling-hang step (`mario_actions_automatic.c`), a cutscene step
+(`mario_actions_cutscene.c`) and `check_kick_or_punch_wall()`
+(`interaction.c`). Objects and the camera use `find_wall_collisions()`
+directly and are not changed. `git apply --check` passes against
+`master`, and it builds with the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Floors and ceilings still work. Mario stops at the edge of the level,
+  where there is no floor (`floor == NULL` stops the step), and he can't
+  walk into a space lower than his height.
+- Walking into a raised block or a hill side puts Mario inside it,
+  standing on the floor below. He may fall through to a lower floor or
+  get stuck.
+- No wall bonks and no wall kicks, since there is never a wall. Punches
+  and kicks don't bounce off walls either.
+- Lava walls (`SURFACE_BURNING` walls) no longer burn Mario.
+- Doors are objects, so touching one still opens it as before.
+- The camera still collides with walls, so the view can be blocked when
+  Mario is inside or behind one.
+
+## Mario walks on water
+
+**Source diff:** `cheats/patches/mario-walks-on-water.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/mario-walks-on-water.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 21:58:10
+
+Mario walks and lands on the water surface as if it were floor, the way
+he does when riding a Koopa shell. He never falls into water from above.
+
+**Mechanism:** The ground and air quarter steps
+(`src/game/mario_step.c`) already have code for the shell: when the floor
+is under the water, the water surface becomes the floor
+(`gWaterSurfacePseudoFloor`). The patch drops the shell test in both
+places:
+
+```c
+    if (floorHeight < waterLevel) { // Cheat: was (m->action & ACT_FLAG_RIDING_SHELL) && ...
+        floorHeight = waterLevel;
+        floor = &gWaterSurfacePseudoFloor;
+```
+
+**Evidence:** Mario goes into the water only when he is 100 units under
+the surface (`check_common_moving_cancels()`,
+`check_common_airborne_cancels()` and others call
+`set_water_plunge_action()` when `m->pos[1] < m->waterLevel - 100`).
+Standing on the surface keeps him above that. `git apply --check` passes
+against `master`, and it builds with the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- The water floor has the type `SURFACE_VERY_SLIPPERY`, so Mario may
+  slide on it like ice.
+- Mario can't dive into water from above. Stars and coins under water
+  (Jolly Roger Bay, Dire, Dire Docks, the castle moat and others) can't
+  be reached that way.
+- If Mario starts a level in the water, or comes up from it, he still
+  swims. Once he jumps out he lands on the surface.
+- The swimming step (`perform_water_step()`) is not changed.
