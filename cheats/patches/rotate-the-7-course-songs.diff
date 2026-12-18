@@ -1,0 +1,29 @@
+diff --git a/src/game/sound_init.c b/src/game/sound_init.c
+index 1ef5331..9385d2e 100644
+--- a/src/game/sound_init.c
++++ b/src/game/sound_init.c
+@@ -224,7 +224,24 @@ void play_infinite_stairs_music(void) {
+ /**
+  * Called from threads: thread5_game_loop
+  */
++// Cheat: each of the 7 course songs plays where the one before it in this list played.
++static const u8 sRotatedLevelSongs[][2] = {
++    { SEQ_LEVEL_GRASS, SEQ_LEVEL_WATER },       { SEQ_LEVEL_WATER, SEQ_LEVEL_HOT },
++    { SEQ_LEVEL_HOT, SEQ_LEVEL_SNOW },          { SEQ_LEVEL_SNOW, SEQ_LEVEL_SLIDE },
++    { SEQ_LEVEL_SLIDE, SEQ_LEVEL_SPOOKY },      { SEQ_LEVEL_SPOOKY, SEQ_LEVEL_UNDERGROUND },
++    { SEQ_LEVEL_UNDERGROUND, SEQ_LEVEL_GRASS },
++};
++
+ void set_background_music(u16 a, u16 seqArgs, s16 fadeTimer) {
++    u32 i;
++
++    for (i = 0; i < ARRAY_COUNT(sRotatedLevelSongs); i++) {
++        if ((seqArgs & SEQ_BASE_ID) == sRotatedLevelSongs[i][0]) {
++            seqArgs = (seqArgs & 0xFF00) | sRotatedLevelSongs[i][1];
++            break;
++        }
++    }
++
+     if (gResetTimer == 0 && seqArgs != sCurrentMusic) {
+         if (gCurrCreditsEntry != NULL) {
+             sound_reset(7);

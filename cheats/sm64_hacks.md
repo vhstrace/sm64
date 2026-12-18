@@ -1053,3 +1053,71 @@ it builds with the base cheat.
 - The run's forward lean (`tilt_body_walking()`) now leans away from
   where he moves.
 - Shell riding, crawling, and other ground actions are not changed.
+
+## The 7 course songs move one place over
+
+**Source diff:** `cheats/patches/rotate-the-7-course-songs.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/rotate-the-7-course-songs.z64`).
+No single-cheat BPS was made. The patch adds a table and a loop, so code
+after it moves.
+**Recorded:** 2026-12-17 21:24:17
+
+Each course song now plays where the one before it in this list played:
+
+| Song | Normally plays in | Now plays where this played |
+| --- | --- | --- |
+| Water (Dire, Dire Docks) | Jolly Roger Bay, Dire, Dire Docks, Secret Aquarium | Grass |
+| Hot (Lethal Lava Land) | Lethal Lava Land, Shifting Sand Land (outside) | Water |
+| Snow | Cool, Cool Mountain, Snowman's Land | Hot |
+| Slide | the slides, Rainbow Ride, Tick Tock Clock, Tall, Tall Mountain's slide, the cap stages | Snow |
+| Spooky | Big Boo's Haunt | Slide |
+| Underground | Hazy Maze Cave, the pyramid, Wet-Dry World, the inside parts of other courses | Spooky |
+| Grass (Bob-omb Battlefield) | Bob-omb Battlefield, Whomp's Fortress, Tiny-Huge Island, Tall, Tall Mountain | Underground |
+
+So Bob-omb Battlefield plays the water song, Big Boo's Haunt the
+underground song, and Hazy Maze Cave the grass song.
+
+**Mechanism:** Every area's song comes from `SET_BACKGROUND_MUSIC` in its
+level script. `level_update.c` passes it to `set_background_music()`
+(`src/game/sound_init.c`) when Mario enters the area. The patch adds a
+table of the 7 course songs at the top of that function and swaps the
+song ID for the next one:
+
+```c
+static const u8 sRotatedLevelSongs[][2] = {
+    { SEQ_LEVEL_GRASS, SEQ_LEVEL_WATER },       { SEQ_LEVEL_WATER, SEQ_LEVEL_HOT },
+    { SEQ_LEVEL_HOT, SEQ_LEVEL_SNOW },          { SEQ_LEVEL_SNOW, SEQ_LEVEL_SLIDE },
+    { SEQ_LEVEL_SLIDE, SEQ_LEVEL_SPOOKY },      { SEQ_LEVEL_SPOOKY, SEQ_LEVEL_UNDERGROUND },
+    { SEQ_LEVEL_UNDERGROUND, SEQ_LEVEL_GRASS },
+};
+...
+        if ((seqArgs & SEQ_BASE_ID) == sRotatedLevelSongs[i][0]) {
+            seqArgs = (seqArgs & 0xFF00) | sRotatedLevelSongs[i][1];
+```
+
+The upper byte (the priority) is kept. The swap happens before the
+`sCurrentMusic` check, so moving between two areas that now have the
+same song doesn't restart it.
+
+**Evidence:** The song of each level is in the `SET_BACKGROUND_MUSIC`
+lines of `levels/*/script.c`. The 7 songs are the `SEQ_LEVEL_*` IDs in
+`include/seq_ids.h` that are used by courses. `set_background_music()` is
+called only from `level_update.c`, with the area's `musicParam2`. `git
+apply --check` passes against `master`, and it builds with the base
+cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- The castle, Bowser's roads, the Bowser fights, the title and the
+  file select keep their songs. Event songs (cap music, the race, the
+  boss fight song, the merry-go-round) are not changed.
+- The Secret Aquarium uses the water song with `SEQ_VARIATION` set. The
+  patch drops that flag, so it plays the plain hot song.
+- Each song keeps the area's sound settings preset (the first
+  `SET_BACKGROUND_MUSIC` value), which sets reverb and volume for the
+  area. Some songs may sound louder, softer or more echoey than usual.
+- Some songs add or drop parts as you play (Dire, Dire Docks's song
+  does this). It is not known how those parts act in other courses.
