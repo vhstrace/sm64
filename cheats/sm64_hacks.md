@@ -993,3 +993,63 @@ cheat.
   secret levels and Bowser's doors) are not changed.
 - The table moves the code after it, so this patch may not combine well
   with other patches to `level_update.c`.
+
+## Mario walks and runs backwards
+
+**Source diff:** `cheats/patches/mario-walks-and-runs-backwards.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/mario-walks-and-runs-backwards.z64`).
+No single-cheat BPS was made. The patch adds a small function, so code
+after it moves.
+**Recorded:** 2026-12-17 21:22:44
+
+When Mario walks or runs on the ground, he faces away from where he is
+going, so he moves backwards with the normal walk and run animations. He
+does the same when he carries something and when he slows down after you
+let go of the stick. Control is not changed: the stick still moves him
+the normal way.
+
+**Mechanism:** `perform_ground_step()` (`src/game/mario_step.c`) sets the
+model's angle from Mario's facing every frame:
+
+```c
+    vec3s_set(m->marioObj->header.gfx.angle, 0, m->faceAngle[1], 0);
+```
+
+The patch adds `face_backwards()` to `src/game/mario_actions_moving.c`
+and calls it at the end of `act_walking()`, `act_hold_walking()` and
+`act_decelerating()`, after the ground step:
+
+```c
+static void face_backwards(struct MarioState *m) {
+    m->marioObj->header.gfx.angle[1] += 0x8000;
+}
+```
+
+`0x8000` is half a turn. Only the model's angle changes; `m->faceAngle`,
+which the movement and the camera use, is not changed. Other actions
+(standing, jumping, turning around, braking, crouch sliding) set the
+angle again and look as before. `act_turning_around()` already adds
+`0x8000` the same way for its last frames.
+
+**Evidence:** The `vec3s_set` lines in `mario_step.c`
+(`perform_ground_step()` and the air step) run before the action code
+returns, so the change shows on the same frame. `act_walking()` covers
+both walking and running (`anim_and_audio_for_walk()` picks the
+animation by speed). `git apply --check` passes against `master`, and
+it builds with the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- `copy_mario_state_to_object()` (`object_list_processor.c`) copies the
+  model's angle into the Mario object's `oFaceAngleYaw` and
+  `oMoveAngleYaw`. Objects that check which way Mario faces (Boos,
+  NPCs and signs you talk to with `trigger_obj_dialog_when_facing()`,
+  and others) see the backwards angle while he walks.
+- When he pushes against a wall, `push_or_sidle_wall()` turns the model
+  to face the wall, and the patch then turns it away from the wall.
+- The run's forward lean (`tilt_body_walking()`) now leans away from
+  where he moves.
+- Shell riding, crawling, and other ground actions are not changed.
