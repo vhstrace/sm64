@@ -747,3 +747,111 @@ against `master`, and it builds with the base cheat.
 - Moves that set their speed in another way don't change: the jump kick,
   the slide kick, and the bounces from lava and from burning.
 - A high jump can end in fall damage on files C and D.
+
+## Water currents push as hard as your coin count
+
+**Source diff:** `cheats/patches/water-currents-push-as-hard-as-your-coin-count.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/water-currents-push-as-hard-as-your-coin-count.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 19:50:26
+
+**Mechanism:** This uses the idea of the Pokémon Red cheat "Your name picks your
+Pokémon's starting moves": a table in ROM is read from Mario's own values in RAM.
+
+`apply_water_current()` (`src/game/mario_actions_submerged.c`) pushes Mario
+while he swims over a flowing-water floor:
+
+```c
+static s16 sWaterCurrentSpeeds[] = { 28, 12, 8, 4 };
+...
+        s16 currentAngle = m->floor->force << 8;
+        f32 currentSpeed = sWaterCurrentSpeeds[m->floor->force >> 8];
+```
+
+The patch reads the same index from Mario's counters in `struct MarioState`
+(`include/types.h`), which are 4 halfwords in a row:
+
+```c
+        f32 currentSpeed = ((s16 *) &m->numCoins)[m->floor->force >> 8];
+```
+
+| Index | Normal push | Push with the patch |
+| --- | --- | --- |
+| 0 | 28 | your coins |
+| 1 | 12 | your stars |
+| 2 | 8 | your lives (plus 256 times `numKeys`, which is always 0) |
+| 3 | 4 | your health (2176 when full) |
+
+**Evidence:** `numCoins` (`0xA8`), `numStars` (`0xAA`), `numKeys` (`0xAC`, s8),
+`numLives` (`0xAD`, s8) and `health` (`0xAE`) in `include/types.h`. The
+flowing-water floors and their indexes (`force >> 8`) in the collision files:
+Cavern of the Metal Cap and Tall, Tall Mountain use index 0 only; castle
+inside area 3 (the basement) uses index 0; the castle grounds moat uses 0, 1 and 2 (mostly
+2). `git apply --check` passes against `master`, and it builds with the base
+cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- With 0 coins the currents in the Metal Cap cave don't push at all. With
+  100 coins they push more than 3 times as hard as normal.
+- In the castle moat most of the water pushes by your lives, and some by
+  your stars. With many stars the moat can push Mario hard.
+- The whirlpool in Dire, Dire Docks and the jet streams in Jolly Roger Bay
+  and Dire, Dire Docks are objects with their own push. They are not
+  changed.
+- Index 3 (health) is not used by any floor in the game.
+
+## Quicksand pushes as hard as your coin count
+
+**Source diff:** `cheats/patches/quicksand-pushes-as-hard-as-your-coin-count.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/quicksand-pushes-as-hard-as-your-coin-count.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 19:50:44
+
+**Mechanism:** This uses the idea of the Pokémon Red cheat "Your name picks your
+Pokémon's starting moves", the same way as "Water currents push as hard as your
+coin count".
+
+`mario_update_moving_sand()` (`src/game/mario_step.c`) adds a push to Mario's
+speed every frame he stands on moving quicksand:
+
+```c
+static s16 sMovingSandSpeeds[] = { 12, 8, 4, 0 };
+...
+        s16 pushAngle = floor->force << 8;
+        f32 pushSpeed = sMovingSandSpeeds[floor->force >> 8];
+```
+
+The patch reads the same index from Mario's counters in `struct MarioState`:
+
+```c
+        f32 pushSpeed = ((s16 *) &m->numCoins)[floor->force >> 8];
+```
+
+| Index | Normal push | Push with the patch |
+| --- | --- | --- |
+| 0 | 12 | your coins |
+| 1 | 8 | your stars |
+| 2 | 4 | your lives |
+| 3 | 0 | your health |
+
+**Evidence:** The moving quicksand floors and their indexes (`force >> 8`) in
+the collision files: Shifting Sand Land outside (area 1) uses index 0 only, and
+inside the pyramid (area 2) uses index 1 only. The `MarioState` fields are in
+`include/types.h` (`numCoins` at `0xA8`, then `numStars`). `git apply --check`
+passes against `master`, and it builds with the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Outside, the sand pushes by your coins: none at 0 coins, and very hard
+  with many. The push is added every frame, so even 20 or 30 coins is much
+  stronger than normal.
+- Inside the pyramid, the sand pushes by your stars, so it gets stronger
+  as the game goes on.
+- Sand that sinks Mario (quicksand without a push) is not changed.

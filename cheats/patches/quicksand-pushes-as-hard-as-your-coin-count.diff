@@ -1,0 +1,13 @@
+diff --git a/src/game/mario_step.c b/src/game/mario_step.c
+index 9f442fc..195e901 100644
+--- a/src/game/mario_step.c
++++ b/src/game/mario_step.c
+@@ -176,7 +176,7 @@ u32 mario_update_moving_sand(struct MarioState *m) {
+     if (floorType == SURFACE_DEEP_MOVING_QUICKSAND || floorType == SURFACE_SHALLOW_MOVING_QUICKSAND
+         || floorType == SURFACE_MOVING_QUICKSAND || floorType == SURFACE_INSTANT_MOVING_QUICKSAND) {
+         s16 pushAngle = floor->force << 8;
+-        f32 pushSpeed = sMovingSandSpeeds[floor->force >> 8];
++        f32 pushSpeed = ((s16 *) &m->numCoins)[floor->force >> 8];
+ 
+         m->vel[0] += pushSpeed * sins(pushAngle);
+         m->vel[2] += pushSpeed * coss(pushAngle);

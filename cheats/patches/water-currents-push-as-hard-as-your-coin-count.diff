@@ -1,0 +1,13 @@
+diff --git a/src/game/mario_actions_submerged.c b/src/game/mario_actions_submerged.c
+index 4fc919f..fa8bb8e 100644
+--- a/src/game/mario_actions_submerged.c
++++ b/src/game/mario_actions_submerged.c
+@@ -122,7 +122,7 @@ static void apply_water_current(struct MarioState *m, Vec3f step) {
+ 
+     if (m->floor->type == SURFACE_FLOWING_WATER) {
+         s16 currentAngle = m->floor->force << 8;
+-        f32 currentSpeed = sWaterCurrentSpeeds[m->floor->force >> 8];
++        f32 currentSpeed = ((s16 *) &m->numCoins)[m->floor->force >> 8];
+ 
+         step[0] += currentSpeed * sins(currentAngle);
+         step[2] += currentSpeed * coss(currentAngle);
