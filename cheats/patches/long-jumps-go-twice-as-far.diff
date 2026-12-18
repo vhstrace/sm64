@@ -1,0 +1,37 @@
+diff --git a/src/game/mario.c b/src/game/mario.c
+index 32c63c9..75c7336 100644
+--- a/src/game/mario.c
++++ b/src/game/mario.c
+@@ -867,8 +867,8 @@ static u32 set_mario_action_airborne(struct MarioState *m, u32 action, u32 actio
+ 
+             //! (BLJ's) This properly handles long jumps from getting forward speed with
+             //  too much velocity, but misses backwards longs allowing high negative speeds.
+-            if ((m->forwardVel *= 1.5f) > 48.0f) {
+-                m->forwardVel = 48.0f;
++            if ((m->forwardVel *= 3.0f) > 96.0f) { // Cheat: was 1.5f and 48.0f
++                m->forwardVel = 96.0f;
+             }
+             break;
+ 
+diff --git a/src/game/mario_actions_airborne.c b/src/game/mario_actions_airborne.c
+index 0d9a539..62dd660 100644
+--- a/src/game/mario_actions_airborne.c
++++ b/src/game/mario_actions_airborne.c
+@@ -189,7 +189,7 @@ void update_air_with_turn(struct MarioState *m) {
+     f32 intendedMag;
+ 
+     if (!check_horizontal_wind(m)) {
+-        dragThreshold = m->action == ACT_LONG_JUMP ? 48.0f : 32.0f;
++        dragThreshold = m->action == ACT_LONG_JUMP ? 96.0f : 32.0f; // Cheat: was 48.0f
+         m->forwardVel = approach_f32(m->forwardVel, 0.0f, 0.35f, 0.35f);
+ 
+         if (m->input & INPUT_NONZERO_ANALOG) {
+@@ -220,7 +220,7 @@ void update_air_without_turn(struct MarioState *m) {
+     f32 intendedMag;
+ 
+     if (!check_horizontal_wind(m)) {
+-        dragThreshold = m->action == ACT_LONG_JUMP ? 48.0f : 32.0f;
++        dragThreshold = m->action == ACT_LONG_JUMP ? 96.0f : 32.0f; // Cheat: was 48.0f
+         m->forwardVel = approach_f32(m->forwardVel, 0.0f, 0.35f, 0.35f);
+ 
+         if (m->input & INPUT_NONZERO_ANALOG) {

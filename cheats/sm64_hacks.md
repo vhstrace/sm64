@@ -2124,3 +2124,103 @@ select on 101. `intro_level_select()` then reads the controller:
   list and will most likely crash.
 - It covers the "Turn on the debug level select" item under "Disabled
   code" too.
+
+## Every jump goes much higher
+
+**Source diff:** `cheats/patches/every-jump-goes-much-higher.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/every-jump-goes-much-higher.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 21:53:34
+
+Every jump Mario makes starts 20 units/frame faster upward. A plain
+jump goes about twice as high, and the triple jump, backflip and wall
+kick go much higher than normal.
+
+**Mechanism:** `set_mario_y_vel_based_on_fspeed()` (`src/game/mario.c`)
+sets the starting upward speed of a jump:
+
+```c
+    m->vel[1] = initialVelY + get_additive_y_vel_for_jumps() + m->forwardVel * multiplier;
+```
+
+`get_additive_y_vel_for_jumps()` (`src/game/mario_step.c`) is a stub
+that always returns 0. The decomp notes say it was probably meant for
+the cut trampoline. The patch makes it return 20:
+
+```c
+f32 get_additive_y_vel_for_jumps(void) {
+    return 20.0f; // Cheat: was 0.0f
+}
+```
+
+**Evidence:** `set_mario_y_vel_based_on_fspeed()` is called 11 times in
+`set_mario_action_airborne()`: the jump, the holding jump, the double
+and triple jumps, the flying triple jump (Wing Cap), the backflip, the
+side flip, the wall kick, the jump from the top of a pole, the steep
+jump, the water jump out of water, the shell jump and the long jump.
+Nothing else calls the stub. Gravity is 4 per frame, so a standing jump
+(42) peaks at about 62²/8 = 480 units instead of 42²/8 = 220, and a
+triple jump (69) at about 89²/8 = 990 instead of 595. `git apply
+--check` passes against `master`, and it builds with the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Falls of more than 1150 units hurt Mario (`check_fall_damage()`). The
+  triple jump's peak stays under that on flat ground, but a high jump
+  off a ledge will hurt sooner than before.
+- Releasing A early still cuts a jump short, as before.
+- The long jump also goes higher (50 instead of 30), so it lasts longer
+  and goes further too. "Long jumps go twice as far" is the change for
+  distance only.
+- The burning jump, the lava boost, the dive and the kicks set their
+  speed without this function and are not changed.
+- Some places are now reachable without the intended route, and Mario
+  can hit ceilings he never reached before.
+
+## Long jumps go twice as far
+
+**Source diff:** `cheats/patches/long-jumps-go-twice-as-far.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/long-jumps-go-twice-as-far.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 21:53:35
+
+A long jump from a full run starts at twice the normal forward speed
+and keeps it in the air, so it covers about twice the distance. Its
+height is unchanged.
+
+**Mechanism:** In `set_mario_action_airborne()` (`src/game/mario.c`)
+the long jump multiplies Mario's speed by 1.5 and caps it at 48. In
+the air, `update_air_with_turn()` and `update_air_without_turn()`
+(`mario_actions_airborne.c`) take 1 off each frame while the speed is
+over a "drag threshold", which is 48 for the long jump. The patch
+doubles all three:
+
+```c
+            if ((m->forwardVel *= 3.0f) > 96.0f) { // Cheat: was 1.5f and 48.0f
+                m->forwardVel = 96.0f;
+            }
+...
+        dragThreshold = m->action == ACT_LONG_JUMP ? 96.0f : 32.0f; // Cheat: was 48.0f
+```
+
+**Evidence:** Mario's top running speed is 32, so a long jump from a
+run now starts at 96 instead of 48. The vertical speed (30) is set
+before, by `set_mario_y_vel_based_on_fspeed()`, and is not changed, so
+the time in the air is the same. `git apply --check` passes against
+`master`, and it builds with the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- A long jump from a slow start (16 or less) is still the short, slow
+  long jump, but it moves 3 times its start speed.
+- Backward long jumps are not capped, as in the original game (the
+  backward long jump glitch). They now start at 3 times the speed
+  instead of 1.5.
+- Mario hits walls at twice the speed. Wall bonks still work, but thin
+  walls and edges may be skipped more often at 96 units a frame.

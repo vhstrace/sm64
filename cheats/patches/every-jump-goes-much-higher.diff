@@ -1,0 +1,13 @@
+diff --git a/src/game/mario_step.c b/src/game/mario_step.c
+index 9f442fc..2cad988 100644
+--- a/src/game/mario_step.c
++++ b/src/game/mario_step.c
+@@ -27,7 +27,7 @@ struct Surface gWaterSurfacePseudoFloor = {
+  * and if so return a higher value than 0.
+  */
+ f32 get_additive_y_vel_for_jumps(void) {
+-    return 0.0f;
++    return 20.0f; // Cheat: was 0.0f
+ }
+ 
+ /**
