@@ -1,0 +1,28 @@
+diff --git a/src/game/interaction.c b/src/game/interaction.c
+index ea6e455..8abcd7c 100644
+--- a/src/game/interaction.c
++++ b/src/game/interaction.c
+@@ -1825,6 +1825,9 @@ void check_death_barrier(struct MarioState *m) {
+ }
+ 
+ void check_lava_boost(struct MarioState *m) {
++    // Cheat: lava floors are like normal ground.
++    return;
++
+     if (!(m->action & ACT_FLAG_RIDING_SHELL) && m->pos[1] < m->floorHeight + 10.0f) {
+         if (!(m->flags & MARIO_METAL_CAP)) {
+             m->hurtCounter += (m->flags & MARIO_CAP_ON_HEAD) ? 12 : 18;
+diff --git a/src/game/mario_step.c b/src/game/mario_step.c
+index 9f442fc..e8f1d89 100644
+--- a/src/game/mario_step.c
++++ b/src/game/mario_step.c
+@@ -487,7 +487,8 @@ s32 perform_air_quarter_step(struct MarioState *m, Vec3f intendedPos, u32 stepAr
+         m->wall = upperWall != NULL ? upperWall : lowerWall;
+         wallDYaw = atan2s(m->wall->normal.z, m->wall->normal.x) - m->faceAngle[1];
+ 
+-        if (m->wall->type == SURFACE_BURNING) {
++        // Cheat: lava walls are like normal walls.
++        if (FALSE && m->wall->type == SURFACE_BURNING) {
+             return AIR_STEP_HIT_LAVA_WALL;
+         }
+ 

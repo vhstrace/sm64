@@ -1,0 +1,13 @@
+diff --git a/src/game/mario.c b/src/game/mario.c
+index 32c63c9..b41bf6d 100644
+--- a/src/game/mario.c
++++ b/src/game/mario.c
+@@ -1482,7 +1482,7 @@ void update_mario_health(struct MarioState *m) {
+             m->healCounter--;
+         }
+         if (m->hurtCounter > 0) {
+-            m->health -= 0x40;
++            m->health = 0xFF; // Cheat: was m->health -= 0x40;
+             m->hurtCounter--;
+         }
+ 

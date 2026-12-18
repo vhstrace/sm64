@@ -1,0 +1,12 @@
+diff --git a/src/game/interaction.c b/src/game/interaction.c
+index ea6e455..6dfa5cc 100644
+--- a/src/game/interaction.c
++++ b/src/game/interaction.c
+@@ -741,6 +741,7 @@ void reset_mario_pitch(struct MarioState *m) {
+ }
+ 
+ u32 interact_coin(struct MarioState *m, UNUSED u32 interactType, struct Object *o) {
++    o->oDamageOrCoinValue = 5; // Cheat: every coin is worth 5.
+     m->numCoins += o->oDamageOrCoinValue;
+     m->healCounter += 4 * o->oDamageOrCoinValue;
+ 

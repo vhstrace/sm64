@@ -1611,3 +1611,224 @@ function. It is called from 7 landing places, directly and through
   sand after a long fall (`should_get_stuck_in_ground()` is checked
   before `check_fall_damage()`).
 - Falling off the course into the void still costs a life.
+
+## Mario can't catch fire
+
+**Source diff:** `cheats/patches/mario-cant-catch-fire.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/mario-cant-catch-fire.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 21:34:51
+
+Flames pass through Mario. Bowser's fire breath, fire bars, the flames
+of Fire Piranha Plants and Fire Spitters, and the other fire objects no
+longer set him on fire or hurt him.
+
+**Mechanism:** Fire objects have the interaction type `INTERACT_FLAME`,
+and touching one calls `interact_flame()` (`src/game/interaction.c`).
+It plays the "on fire" sound and starts `ACT_BURNING_JUMP` or
+`ACT_BURNING_FALL`, which take health while Mario runs around burning.
+The patch returns `FALSE` (nothing happened) at the top of the function:
+
+```c
+    u32 burningAction = ACT_BURNING_JUMP;
+
+    // Cheat: flames pass through Mario.
+    return FALSE;
+```
+
+This is the same result the function gives when Mario has the Metal or
+Vanish Cap.
+
+**Evidence:** `interact_flame` is the only handler for
+`INTERACT_FLAME` in `sInteractionHandlers`. `git apply --check` passes
+against `master`, and it builds with the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Lava floors and walls still burn Mario. They use other code (see "Lava
+  doesn't hurt Mario").
+- Fire objects that also have a hitbox that hurts some other way (not
+  `INTERACT_FLAME`) may still hurt.
+
+## Lava doesn't hurt Mario
+
+**Source diff:** `cheats/patches/lava-doesnt-hurt-mario.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/lava-doesnt-hurt-mario.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 21:34:52
+
+Mario can walk on lava as if it were ground, and lava walls are like
+normal walls. He doesn't burn, jump up, or lose health.
+
+**Mechanism:** Lava is any floor or wall of type `SURFACE_BURNING`.
+There are two ways in:
+
+- A lava floor: `mario_handle_special_floors()` calls
+  `check_lava_boost()` (`src/game/interaction.c`) when Mario stands on
+  it. That adds damage and starts `ACT_LAVA_BOOST`. The patch returns at
+  the top:
+
+  ```c
+  void check_lava_boost(struct MarioState *m) {
+      // Cheat: lava floors are like normal ground.
+      return;
+  ```
+
+- A lava wall: `perform_air_quarter_step()` (`src/game/mario_step.c`)
+  returns `AIR_STEP_HIT_LAVA_WALL` when Mario jumps into one, and the
+  air actions then call `lava_boost_on_wall()`. The patch turns that
+  test off, so the wall is handled like a normal wall:
+
+  ```c
+          if (FALSE && m->wall->type == SURFACE_BURNING) {
+              return AIR_STEP_HIT_LAVA_WALL;
+          }
+  ```
+
+**Evidence:** `ACT_LAVA_BOOST` is only started by these two functions
+(`grep -n ACT_LAVA_BOOST src/game/*.c`). The extra damage in
+`act_lava_boost()` (landing on lava again during the boost) can only run
+in that action, so it never runs. `git apply --check` passes against
+`master`, and it builds with the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Flames still burn Mario (see "Mario can't catch fire").
+- Mario can walk across lava seas, so parts of Lethal Lava Land, Bowser
+  in the Fire Sea and the volcano can be skipped.
+- Falling off the course into the void still costs a life.
+
+## Mario stays safe 4 times longer after a hit
+
+**Source diff:** `cheats/patches/mario-stays-safe-4-times-longer-after-a-hit.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/mario-stays-safe-4-times-longer-after-a-hit.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 21:34:53
+
+After Mario is hurt he blinks and can't be hurt again for 2 seconds,
+not half a second.
+
+**Mechanism:** The knockback actions set `m->invincTimer = 30` when they
+end (`mario_actions_moving.c`, `mario_actions_submerged.c`,
+`mario_actions_cutscene.c`). While it is not 0, `sInvulnerable` is true
+and enemies can't hurt him. `mario_process_interactions()`
+(`src/game/interaction.c`) counts it down once a frame:
+
+```c
+    if (m->invincTimer > 0 && !sDelayInvincTimer) {
+        m->invincTimer--;
+```
+
+The patch counts down only on every 4th frame:
+
+```c
+    // Cheat: count down only every 4th frame.
+    if (m->invincTimer > 0 && !sDelayInvincTimer && (gGlobalTimer & 3) == 0) {
+```
+
+so 30 frames become 120 (2 seconds).
+
+**Evidence:** This is the only place `invincTimer` counts down. The
+`-1` that `level_update.c` sets is not changed (it is not `> 0`).
+`git apply --check` passes against `master`, and it builds with the base
+cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- The short 2-frame timer that `interact_bully()` sets also lasts 4
+  times as long, 8 frames.
+- Mario blinks while `invincTimer` is 3 or more (`mario.c`), so he blinks
+  4 times as long.
+
+## Any damage kills Mario
+
+**Source diff:** `cheats/patches/any-damage-kills-mario.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/any-damage-kills-mario.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 21:34:54
+
+One hit from anything, of any strength, empties Mario's power meter and
+he loses a life.
+
+**Mechanism:** Damage is not taken from health at once. Hits add to
+`m->hurtCounter`, and `update_mario_health()` (`src/game/mario.c`) takes
+0x40 health (a quarter segment) a frame while it is above 0:
+
+```c
+        if (m->hurtCounter > 0) {
+            m->health -= 0x40;
+            m->hurtCounter--;
+        }
+```
+
+The patch sets health to 0xFF (empty) instead:
+
+```c
+        if (m->hurtCounter > 0) {
+            m->health = 0xFF; // Cheat: was m->health -= 0x40;
+```
+
+A health below 0x100 is how the game knows Mario has died.
+
+**Evidence:** Every kind of damage uses `hurtCounter`: enemy hits
+(`take_damage_and_knock_back()` and the other handlers in
+`interaction.c`), falls (`check_fall_damage()`), lava
+(`check_lava_boost()`, `lava_boost_on_wall()`). `git apply
+--check` passes against `master`, and it builds with the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Falls high enough to hurt, and touching lava, also kill him.
+- Damage that takes health directly is not changed and drains as
+  before: poison gas, running out of air under water, and burning
+  (`m->health -= 10` each frame in the burning actions).
+
+## Every coin is worth 5
+
+**Source diff:** `cheats/patches/every-coin-is-worth-5.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/every-coin-is-worth-5.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 21:34:55
+
+Yellow, red and blue coins all add 5 to the coin count and heal 5
+times as much as a yellow coin. The 100-coin star comes after 20 coins.
+
+**Mechanism:** `interact_coin()` (`src/game/interaction.c`) adds the
+coin's `oDamageOrCoinValue` (1 yellow, 2 red, 5 blue) to `m->numCoins`
+and `4 * value` to `m->healCounter`. The patch sets the value to 5
+first:
+
+```c
+    o->oDamageOrCoinValue = 5; // Cheat: every coin is worth 5.
+    m->numCoins += o->oDamageOrCoinValue;
+```
+
+The 100-coin star check right after it uses the same value, so it still
+works.
+
+**Evidence:** `interact_coin` is the only handler for `INTERACT_COIN`.
+The coin object is used up by this touch, so changing its value has no
+other effect. `git apply --check` passes against `master`, and it builds
+with the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Red coins still count as one red coin each toward the red coin star.
+- Blue coins are the same as before.
+- Course coin records are saved from `numCoins`, so they will be much
+  higher than normal.

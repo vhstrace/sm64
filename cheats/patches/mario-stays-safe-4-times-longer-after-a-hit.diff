@@ -1,0 +1,14 @@
+diff --git a/src/game/interaction.c b/src/game/interaction.c
+index ea6e455..70ad657 100644
+--- a/src/game/interaction.c
++++ b/src/game/interaction.c
+@@ -1799,7 +1799,8 @@ void mario_process_interactions(struct MarioState *m) {
+         }
+     }
+ 
+-    if (m->invincTimer > 0 && !sDelayInvincTimer) {
++    // Cheat: count down only every 4th frame.
++    if (m->invincTimer > 0 && !sDelayInvincTimer && (gGlobalTimer & 3) == 0) {
+         m->invincTimer--;
+     }
+ 
