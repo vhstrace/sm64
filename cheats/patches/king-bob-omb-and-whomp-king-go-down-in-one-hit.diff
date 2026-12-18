@@ -1,0 +1,48 @@
+diff --git a/data/behavior_data.c b/data/behavior_data.c
+index 04f95a1..5ab548d 100644
+--- a/data/behavior_data.c
++++ b/data/behavior_data.c
+@@ -465,7 +465,7 @@ const BehaviorScript bhvKingBobomb[] = {
+     DROP_TO_FLOOR(),
+     SET_HOME(),
+     SPAWN_OBJ(/*Model*/ MODEL_NONE, /*Behavior*/ bhvBobombAnchorMario),
+-    SET_INT(oHealth, 3),
++    SET_INT(oHealth, 1), // Cheat: was 3
+     SET_INT(oDamageOrCoinValue, 1),
+     BEGIN_LOOP(),
+         CALL_NATIVE(bhv_king_bobomb_loop),
+@@ -3254,7 +3254,7 @@ const BehaviorScript bhvScuttlebugSpawn[] = {
+ const BehaviorScript bhvWhompKingBoss[] = {
+     BEGIN(OBJ_LIST_SURFACE),
+     SET_INT(oBhvParams2ndByte, WHOMP_BP_KING),
+-    SET_INT(oHealth, 3),
++    SET_INT(oHealth, 1), // Cheat: was 3
+     GOTO(bhvSmallWhomp + 1 + 1),
+ };
+ 
+diff --git a/src/game/behaviors/king_bobomb.inc.c b/src/game/behaviors/king_bobomb.inc.c
+index 5673626..cbd6cdb 100644
+--- a/src/game/behaviors/king_bobomb.inc.c
++++ b/src/game/behaviors/king_bobomb.inc.c
+@@ -30,7 +30,7 @@ void king_bobomb_act_0(void) {
+         gSecondCameraFocus = o;
+         cur_obj_init_animation_with_sound(5);
+         cur_obj_set_pos_to_home();
+-        o->oHealth = 3;
++        o->oHealth = 1; // Cheat: was 3
+ 
+         if (cur_obj_can_mario_activate_textbox_2(500.0f, 100.0f)) {
+             o->oSubAction++;
+diff --git a/src/game/behaviors/whomp.inc.c b/src/game/behaviors/whomp.inc.c
+index 2aefe25..37ecba6 100644
+--- a/src/game/behaviors/whomp.inc.c
++++ b/src/game/behaviors/whomp.inc.c
+@@ -30,7 +30,7 @@ void whomp_init(void) {
+                 seq_player_lower_volume(SEQ_PLAYER_LEVEL, 60, 40);
+             } else {
+                 cur_obj_set_pos_to_home();
+-                o->oHealth = 3;
++                o->oHealth = 1; // Cheat: was 3
+             }
+         } else if (cur_obj_update_dialog_with_cutscene(MARIO_DIALOG_LOOK_UP,
+             DIALOG_FLAG_TURN_TO_MARIO, CUTSCENE_DIALOG, DIALOG_114)) {

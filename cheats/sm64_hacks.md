@@ -2362,3 +2362,77 @@ against `master`, and it builds with the base cheat.
 - The Bob-omb Buddy still says his "I'll open the cannon" lines. The
   camera cutscene that shows the cannon opening is skipped, since there
   is no closed cannon left for it to show.
+
+## King Bob-omb and Whomp King go down in one hit
+
+**Source diff:** `cheats/patches/king-bob-omb-and-whomp-king-go-down-in-one-hit.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/king-bob-omb-and-whomp-king-go-down-in-one-hit.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 22:07:21
+
+King Bob-omb (the Big Bob-omb in Bob-omb Battlefield) is beaten by one
+throw instead of three, and the Whomp King in Whomp's Fortress by one
+ground pound on his back instead of three.
+
+**Mechanism:** Both bosses start with `oHealth` 3. It is set in their
+behavior scripts (`bhvKingBobomb` and `bhvWhompKingBoss`,
+`data/behavior_data.c`) and set again while they wait for Mario
+(`king_bobomb_act_0()` in `king_bobomb.inc.c`, and the Whomp King's
+first action in `whomp.inc.c`). The patch changes all four to 1:
+
+```c
+        o->oHealth = 1; // Cheat: was 3
+```
+
+**Evidence:** King Bob-omb loses 1 health when he lands after a throw
+(`king_bobomb_act_4()`) and goes to his defeat action 7 when it reaches
+0. The Whomp King loses 1 health per ground pound
+(`king_whomp_on_ground()`) and goes to action 8 at 0. `git apply
+--check` passes against `master`, and it builds with the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Throwing King Bob-omb off his hill still does no damage, as before.
+- The fight intro text and the star after the fight are unchanged.
+- Other bosses (Big Bully, Eyerok, Wiggler, Big Boo) are not changed.
+
+## Final Bowser goes down after one bomb
+
+**Source diff:** `cheats/patches/final-bowser-goes-down-after-one-bomb.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/final-bowser-goes-down-after-one-bomb.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 22:07:22
+
+Bowser in the Sky is beaten by one bomb instead of three. The first two
+Bowser fights already take one bomb each, so they are unchanged.
+
+**Mechanism:** `bhv_bowser_init()` (`src/game/behaviors/bowser.inc.c`)
+sets Bowser's health from a table indexed by the fight (Dark World,
+Fire Sea, Sky):
+
+```c
+s8 sBowserHealth[] = { 1, 1, 1 }; // Cheat: was { 1, 1, 3 }
+```
+
+**Evidence:** Each bomb takes 1 health (`bowser_check_hit_mine()` in
+`bowser_act_thrown()`), and at 0 Bowser goes to `BOWSER_ACT_DEAD`.
+`git apply --check` passes against `master`, and it builds with the
+base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Some of the last fight's code keys on 1 health, which is now its
+  health from the start:
+  - Bowser turns slowly toward Mario (`bowser_act_walk_to_mario()`
+    uses turn speed `0x200` at 1 health).
+  - The outer parts of the arena start to fall as soon as Mario grabs
+    Bowser (`bowser_falling_platform.inc.c` starts the fall when
+    `oHealth == 1` and Bowser is held or dancing). In the normal game
+    that happens only in the last third of the fight.
+- The ending cutscene and the Grand Star are unchanged.
