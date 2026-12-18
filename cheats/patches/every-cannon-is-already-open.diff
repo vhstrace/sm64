@@ -1,0 +1,14 @@
+diff --git a/src/game/save_file.c b/src/game/save_file.c
+index 85e5df1..03b67d4 100644
+--- a/src/game/save_file.c
++++ b/src/game/save_file.c
+@@ -521,7 +521,8 @@ s32 save_file_get_course_coin_score(s32 fileIndex, s32 courseIndex) {
+  * Return TRUE if the cannon is unlocked in the current course.
+  */
+ s32 save_file_is_cannon_unlocked(void) {
+-    return (gSaveBuffer.files[gCurrSaveFileNum - 1][0].courseStars[gCurrCourseNum] & (1 << 7)) != 0;
++    // Cheat: every cannon is always open.
++    return TRUE;
+ }
+ 
+ /**

@@ -2317,3 +2317,48 @@ against `master`, and it builds with the base cheat.
 - If Mario starts a level in the water, or comes up from it, he still
   swims. Once he jumps out he lands on the surface.
 - The swimming step (`perform_water_step()`) is not changed.
+
+## Every cannon is already open
+
+**Source diff:** `cheats/patches/every-cannon-is-already-open.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/every-cannon-is-already-open.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 22:02:31
+
+Every cannon in every course is open from the first visit. There is no
+need to talk to the pink Bob-omb Buddy first.
+
+**Mechanism:** `save_file_is_cannon_unlocked()` (`src/game/save_file.c`)
+reads bit 7 of the current course's `courseStars` byte. The Bob-omb
+Buddy sets that bit with `save_file_set_cannon_unlocked()`. The patch
+always returns `TRUE`:
+
+```c
+s32 save_file_is_cannon_unlocked(void) {
+    // Cheat: every cannon is always open.
+    return TRUE;
+}
+```
+
+**Evidence:** The only caller is the cannon lid (`bhvCannonClosed`,
+`src/game/behaviors/cannon_door.inc.c`). When the function returns
+`TRUE`, `bhv_cannon_closed_init()` spawns a working cannon
+(`bhvCannon`) and removes the lid. The lids are placed in Bob-omb
+Battlefield, Whomp's Fortress, Jolly Roger Bay, Cool, Cool Mountain,
+Shifting Sand Land, Snowman's Land, Wet-Dry World, Tall, Tall Mountain,
+Tiny-Huge Island, Rainbow Ride and Wing Mario Over the Rainbow (the
+`macro_cannon_closed` lines and one `OBJECT` in `levels/bob/script.c`).
+The bit is not written to the save file. `git apply --check` passes
+against `master`, and it builds with the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- The castle grounds cannon is a different object (`macro_cannon_open`
+  under a grate that needs 120 stars) and is not changed. See "The
+  castle grounds cannon grate is always open".
+- The Bob-omb Buddy still says his "I'll open the cannon" lines. The
+  camera cutscene that shows the cannon opening is skipped, since there
+  is no closed cannon left for it to show.
