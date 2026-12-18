@@ -2473,8 +2473,8 @@ it builds with the base cheat.
   Mario more often.
 - Goombas reach the edge of their home area sooner and turn back more
   often.
-- The Bob-omb swap cheats ("Bob-ombs move like Goombas" and others) use
-  the same function, so they get faster too if combined.
+- "Bob-ombs are Goombas" and "Bob-ombs move like Goombas" run the
+  Goomba behavior, so those Bob-ombs also get faster if combined.
 
 ## Chain Chomp breaks free right away
 
