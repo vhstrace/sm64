@@ -1,0 +1,14 @@
+diff --git a/src/game/mario_actions_airborne.c b/src/game/mario_actions_airborne.c
+index 0d9a539..41cd80c 100644
+--- a/src/game/mario_actions_airborne.c
++++ b/src/game/mario_actions_airborne.c
+@@ -64,6 +64,9 @@ s32 check_fall_damage(struct MarioState *m, u32 hardFallAction) {
+ 
+     fallHeight = m->peakHeight - m->pos[1];
+ 
++    // Cheat: a fall never hurts Mario.
++    return FALSE;
++
+ #pragma GCC diagnostic push
+ #if defined(__clang__)
+ #pragma GCC diagnostic ignored "-Wtautological-constant-out-of-range-compare"

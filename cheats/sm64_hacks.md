@@ -1527,3 +1527,87 @@ against `master`, and it builds with the base cheat.
   a blue coin when ground-pounded.
 - They can't be picked up or thrown, so places that need a thrown
   Bob-omb can't be done with them.
+
+## Mario never runs out of air underwater
+
+**Source diff:** `cheats/patches/mario-never-runs-out-of-air-underwater.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/mario-never-runs-out-of-air-underwater.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 21:32:20
+
+Swimming under water (and in the icy water of Snowman's Land and Cool,
+Cool Mountain) no longer drains Mario's power meter. Coming up to the
+surface still fills it.
+
+**Mechanism:** In SM64 Mario's air is his health. `update_mario_health()`
+(`src/game/mario.c`) takes 1 health a frame while he swims below the
+surface (3 in snow levels), unless the debug level select is on:
+
+```c
+                    } else if (!gDebugLevelSelect) {
+                        m->health -= (terrainIsSnow ? 3 : 1);
+```
+
+The patch makes that test always false, as if the level select were
+on:
+
+```c
+                    } else if (FALSE) { // Cheat: was !gDebugLevelSelect
+```
+
+**Evidence:** This is the only place swimming takes health. The game's
+own debug level select skips it the same way (`gDebugLevelSelect`).
+`git apply --check` passes against `master`, and it builds with the base
+cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Enemies, poison gas (Hazy Maze Cave) and other damage still hurt as
+  before.
+- The low-air sound still plays under water when Mario has less than 3
+  health segments (from other damage), since it checks only his health.
+
+## Falls never hurt Mario
+
+**Source diff:** `cheats/patches/falls-never-hurt-mario.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/falls-never-hurt-mario.z64`).
+No single-cheat BPS was made.
+**Recorded:** 2026-12-17 21:32:21
+
+Mario can fall from any height without losing health or falling over.
+
+**Mechanism:** Every landing from a jump or fall calls
+`check_fall_damage()` (`src/game/mario_actions_airborne.c`). A fall of
+more than 1150 units takes 2 health segments (3 without the cap). A fall
+of more than 3000 takes 4 (6 without the cap) and also knocks Mario over
+(`hardFallAction`). Each `hurtCounter` step is 0x40 health, and a segment
+is 0x100. The patch returns `FALSE` at the top of the function,
+right after `fallHeight` is worked out:
+
+```c
+    fallHeight = m->peakHeight - m->pos[1];
+
+    // Cheat: a fall never hurts Mario.
+    return FALSE;
+```
+
+`FALSE` is what the function returns for a safe landing, so the landing
+goes on as normal.
+
+**Evidence:** The damage code (`m->hurtCounter += ...`) is only in this
+function. It is called from 7 landing places, directly and through
+`check_fall_damage_or_get_stuck()`. `git apply --check` passes against
+`master`, and it builds with the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Mario still gets stuck head first, or feet first, in deep snow and
+  sand after a long fall (`should_get_stuck_in_ground()` is checked
+  before `check_fall_damage()`).
+- Falling off the course into the void still costs a life.

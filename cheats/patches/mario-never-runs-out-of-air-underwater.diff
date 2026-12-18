@@ -1,0 +1,13 @@
+diff --git a/src/game/mario.c b/src/game/mario.c
+index 32c63c9..085338d 100644
+--- a/src/game/mario.c
++++ b/src/game/mario.c
+@@ -1470,7 +1470,7 @@ void update_mario_health(struct MarioState *m) {
+                     // If using the debug level select, do not lose any HP to water.
+                     if ((m->pos[1] >= (m->waterLevel - 140)) && !terrainIsSnow) {
+                         m->health += 0x1A;
+-                    } else if (!gDebugLevelSelect) {
++                    } else if (FALSE) { // Cheat: was !gDebugLevelSelect
+                         m->health -= (terrainIsSnow ? 3 : 1);
+                     }
+                 }
