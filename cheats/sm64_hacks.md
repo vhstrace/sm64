@@ -1711,8 +1711,8 @@ in that action, so it never runs. `git apply --check` passes against
 No single-cheat BPS was made.
 **Recorded:** 2026-12-17 21:34:53
 
-After Mario is hurt he blinks and can't be hurt again for 2 seconds,
-not half a second.
+After Mario is hurt he blinks and can't be hurt again for 4 seconds,
+not 1 second.
 
 **Mechanism:** The knockback actions set `m->invincTimer = 30` when they
 end (`mario_actions_moving.c`, `mario_actions_submerged.c`,
@@ -1732,7 +1732,7 @@ The patch counts down only on every 4th frame:
     if (m->invincTimer > 0 && !sDelayInvincTimer && (gGlobalTimer & 3) == 0) {
 ```
 
-so 30 frames become 120 (2 seconds).
+so 30 frames become 120 (4 seconds; the game runs at 30 frames a second).
 
 **Evidence:** This is the only place `invincTimer` counts down. The
 `-1` that `level_update.c` sets is not changed (it is not `> 0`).
@@ -2595,8 +2595,8 @@ otherwise play every frame on a held animation frame 0. The Whomp King
 No single-cheat BPS was made.
 **Recorded:** 2026-12-17 22:17:39
 
-A Bob-omb blows up about a quarter of a second after its fuse is lit,
-instead of after two and a half seconds. This covers Bob-ombs that see
+A Bob-omb blows up about half a second after its fuse is lit,
+instead of after five seconds. This covers Bob-ombs that see
 Mario, and Bob-ombs Mario picks up.
 
 **Mechanism:** While `oBobombFuseLit` is 1, `bhv_bobomb_loop()`
@@ -2625,8 +2625,8 @@ against `master`, and it builds with the base cheat.
 
 - Not tested.
 - Chasing Bob-ombs usually explode before they reach Mario.
-- A Bob-omb Mario picks up makes him drop it and explodes about a
-  quarter second later, so carrying and throwing Bob-ombs is hard.
+- A Bob-omb Mario picks up makes him drop it and explodes about
+  half a second later, so carrying and throwing Bob-ombs is hard.
 - King Bob-omb, the pink Bob-omb Buddies and the Bob-ombs in Bowser
   fights (mines) are other objects and are not changed.
 
@@ -2808,3 +2808,144 @@ is a common model in every level. `git apply --check` passes against
   Scuttlebugs, Bullies, Chuckyas, Whomps, Amps and bosses.
 - An enemy that normally drops more than 5 coins now drops fewer.
 - More coins can make 100-coin stars much easier.
+
+## The frame counter sets how high Mario jumps
+
+**Source diff:** `cheats/patches/the-frame-counter-sets-how-high-mario-jumps.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/the-frame-counter-sets-how-high-mario-jumps.z64`).
+The patch adds code, so the functions after it move. No single-cheat BPS
+was made.
+**Recorded:** 2026-12-18 17:50:50
+
+Each jump is between normal height and almost 4 times as high. It depends
+on the moment Mario leaves the ground.
+
+**Mechanism:** This is the SM64 version of the SMW cheat "The frame
+counter sets how high Mario jumps". `set_mario_y_vel_based_on_fspeed()`
+(`src/game/mario.c`) sets the upward speed of most jumps. The patch adds
+one line at its end:
+
+```c
+    m->vel[1] *= 1.0f + (gGlobalTimer & 63) / 64.0f;
+```
+
+The low 6 bits of the counter make the jump speed 1.0 to 1.98 times
+normal. It climbs for about 2 seconds, then starts again at 1.0.
+
+**Evidence:** `gGlobalTimer` (`src/game/game_init.c`) goes up by 1 in
+`display_and_vsync()`, once per game frame (30 a second), and is never
+reset. `set_mario_action_airborne()` calls the changed
+function for the single, double and triple jump, backflip, side flip,
+wall kick, long jump, water jump and others. The `& 63` is in the
+compiled code. `git apply --check` passes against `master`, and it builds with the
+base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Moves that set their speed in another way don't change: the jump kick,
+  the slide kick, and the bounces from lava and from burning.
+- A high jump can end in fall damage.
+- Changes the same function as "The save file sets how high Mario jumps".
+
+## The frame counter picks what comes out of ! blocks
+
+**Source diff:** `cheats/patches/the-frame-counter-picks-what-comes-out-of-exclamation-blocks.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/the-frame-counter-picks-what-comes-out-of-exclamation-blocks.z64`).
+The patch adds code, so the functions after it move. No single-cheat BPS
+was made.
+**Recorded:** 2026-12-18 17:50:50
+
+Every ! block gives one of 8 things, and the moment it breaks decides
+which one.
+
+**Mechanism:** This is the frame counter version of the GameShark cheat
+"Your coin count picks what comes out of ! blocks". When a ! block
+breaks, `exclamation_box_act_4()`
+(`src/game/behaviors/exclamation_box.inc.c`) looks up the block's own
+number (`oBhvParams2ndByte`) in `sExclamationBoxContents`. The patch
+looks up the last 3 bits of the frame counter:
+
+```c
+    // Cheat: was o->oBhvParams2ndByte
+    exclamation_box_spawn_contents(sExclamationBoxContents, gGlobalTimer & 7);
+```
+
+| Counter | Contents |
+| --- | --- |
+| 0 | Wing Cap |
+| 1 | Metal Cap |
+| 2 | Vanish Cap |
+| 3 | Koopa shell |
+| 4 | One coin |
+| 5 | Three coins |
+| 6 | Ten coins |
+| 7 | 1-Up that walks |
+
+**Evidence:** `gGlobalTimer` (`src/game/game_init.c`) goes up by 1 in
+`display_and_vsync()`, once per game frame (30 a second), and is never
+reset. The table has an entry for each number from 0 to 7.
+In the compiled code, the second argument is the counter `& 7`.
+`git apply --check` passes against `master`, and it builds with the
+base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- The result changes 30 times a second, so it looks random.
+- Stars can't come out of ! blocks, so stars that need a ! block can't be
+  collected.
+- Whether the block comes back later still depends on its own number.
+- Cap blocks that are still see-through (switch not pressed) stay that
+  way.
+
+## The frame counter sets how long each Bob-omb's fuse is
+
+**Source diff:** `cheats/patches/the-frame-counter-sets-how-long-each-bob-ombs-fuse-is.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/the-frame-counter-sets-how-long-each-bob-ombs-fuse-is.z64`).
+The patch adds code, so the functions after it move. No single-cheat BPS
+was made.
+**Recorded:** 2026-12-18 17:50:50
+
+Each Bob-omb blows up between 0.8 and 5 seconds after its fuse is lit.
+Normally it always takes 5 seconds.
+
+**Mechanism:** This is the SM64 version of the SMB2 cheat with the same
+idea. While `oBobombFuseLit` is 1, `bhv_bobomb_loop()`
+(`src/game/behaviors/bobomb.inc.c`) adds 1 to `oBobombFuseTimer` each
+frame, and the Bob-omb explodes when the timer passes 150. The patch
+gives the timer a head start on the first lit frame:
+
+```c
+            if (o->oBobombFuseTimer == 0) {
+                o->oBobombFuseTimer = gGlobalTimer & 127;
+            }
+```
+
+The timer starts at 0 to 127, so 24 to 151 frames are left.
+
+**Evidence:** `gGlobalTimer` (`src/game/game_init.c`) goes up by 1 in
+`display_and_vsync()`, once per game frame (30 a second), and is never
+reset. The fuse is lit when a patrolling Bob-omb turns to
+chase Mario and when Mario holds one. The timer goes up by 1 in the same
+frame as the head start, so it is never 0 again, and the head start
+happens once per Bob-omb. The `& 127` is in the compiled code.
+`git apply --check` passes against `master`, and it builds with the
+base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- A Bob-omb with a short fuse starts with the fast smoke that normally
+  comes just before the explosion.
+- Bob-ombs that are lit in the same frame get the same fuse.
+- Picking up a lit Bob-omb doesn't change its fuse.
+- King Bob-omb, the pink Bob-omb Buddies and Bowser's mines are other
+  objects and are not changed.
+- Changes the same code as "Bob-omb fuses burn ten times as fast".

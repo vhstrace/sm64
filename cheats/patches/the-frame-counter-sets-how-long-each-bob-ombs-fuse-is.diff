@@ -1,0 +1,16 @@
+diff --git a/src/game/behaviors/bobomb.inc.c b/src/game/behaviors/bobomb.inc.c
+index 2d4b1c2..87e5863 100644
+--- a/src/game/behaviors/bobomb.inc.c
++++ b/src/game/behaviors/bobomb.inc.c
+@@ -264,6 +264,11 @@ void bhv_bobomb_loop(void) {
+         curr_obj_random_blink(&o->oBobombBlinkTimer);
+ 
+         if (o->oBobombFuseLit == 1) {
++            // Cheat: the fuse starts partly burned, by the frame counter
++            if (o->oBobombFuseTimer == 0) {
++                o->oBobombFuseTimer = gGlobalTimer & 127;
++            }
++
+             if (o->oBobombFuseTimer > 120) {
+                 dustPeriodMinus1 = 1;
+             } else {

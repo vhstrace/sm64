@@ -1,0 +1,14 @@
+diff --git a/src/game/behaviors/exclamation_box.inc.c b/src/game/behaviors/exclamation_box.inc.c
+index 442c88f..b408b44 100644
+--- a/src/game/behaviors/exclamation_box.inc.c
++++ b/src/game/behaviors/exclamation_box.inc.c
+@@ -144,7 +144,8 @@ void exclamation_box_spawn_contents(struct ExclamationBoxContents *contents, u8
+ }
+ 
+ void exclamation_box_act_4(void) {
+-    exclamation_box_spawn_contents(sExclamationBoxContents, o->oBhvParams2ndByte);
++    // Cheat: was o->oBhvParams2ndByte
++    exclamation_box_spawn_contents(sExclamationBoxContents, gGlobalTimer & 7);
+     spawn_mist_particles_variable(0, 0, 46.0f);
+     spawn_triangle_break_particles(20, MODEL_CARTOON_STAR, 0.3f, o->oAnimState);
+     create_sound_spawner(SOUND_GENERAL_BREAK_BOX);
