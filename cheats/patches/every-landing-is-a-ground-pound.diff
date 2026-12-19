@@ -1,0 +1,21 @@
+diff --git a/src/game/mario_actions_airborne.c b/src/game/mario_actions_airborne.c
+index 0d9a539..6ff7ff3 100644
+--- a/src/game/mario_actions_airborne.c
++++ b/src/game/mario_actions_airborne.c
+@@ -381,7 +381,15 @@ u32 common_air_action_step(struct MarioState *m, u32 landAction, s32 animation,
+ 
+         case AIR_STEP_LANDED:
+             if (!check_fall_damage_or_get_stuck(m, ACT_HARD_BACKWARD_GROUND_KB)) {
+-                set_mario_action(m, landAction, 0);
++                // Cheat: land like a ground pound, unless Mario carries something.
++                if (m->heldObj == NULL) {
++                    play_mario_heavy_landing_sound(m, SOUND_ACTION_TERRAIN_HEAVY_LANDING);
++                    m->particleFlags |= PARTICLE_MIST_CIRCLE | PARTICLE_HORIZONTAL_STAR;
++                    set_mario_action(m, ACT_GROUND_POUND_LAND, 0);
++                    set_camera_shake_from_hit(SHAKE_GROUND_POUND);
++                } else {
++                    set_mario_action(m, landAction, 0);
++                }
+             }
+             break;
+ 

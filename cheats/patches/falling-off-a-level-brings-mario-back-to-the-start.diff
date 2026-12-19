@@ -1,0 +1,22 @@
+diff --git a/src/game/interaction.c b/src/game/interaction.c
+index ea6e455..721df2f 100644
+--- a/src/game/interaction.c
++++ b/src/game/interaction.c
+@@ -1818,6 +1818,17 @@ void mario_process_interactions(struct MarioState *m) {
+ 
+ void check_death_barrier(struct MarioState *m) {
+     if (m->pos[1] < m->floorHeight + 2048.0f) {
++        // Cheat: if the fall would cost a life, put Mario back where he came in.
++        if (area_get_warp_node(WARP_NODE_WARP_FLOOR) == NULL) {
++            drop_and_set_mario_action(m, ACT_FREEFALL, 0);
++            m->pos[0] = m->spawnInfo->startPos[0];
++            m->pos[1] = m->spawnInfo->startPos[1];
++            m->pos[2] = m->spawnInfo->startPos[2];
++            m->vel[1] = 0.0f;
++            m->peakHeight = m->pos[1];
++            mario_set_forward_vel(m, 0.0f);
++            return;
++        }
+         if (level_trigger_warp(m, WARP_OP_WARP_FLOOR) == 20 && !(m->flags & MARIO_UNKNOWN_18)) {
+             play_sound(SOUND_MARIO_WAAAOOOW, m->marioObj->header.gfx.cameraToObject);
+         }

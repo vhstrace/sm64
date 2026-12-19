@@ -1,0 +1,36 @@
+diff --git a/src/game/mario.c b/src/game/mario.c
+index 32c63c9..4e350dc 100644
+--- a/src/game/mario.c
++++ b/src/game/mario.c
+@@ -1175,7 +1175,10 @@ s32 set_water_plunge_action(struct MarioState *m) {
+     m->forwardVel = m->forwardVel / 4.0f;
+     m->vel[1] = m->vel[1] / 2.0f;
+ 
+-    m->pos[1] = m->waterLevel - 100;
++    // Cheat: don't move Mario to the surface.
++    if (!COURSE_IS_MAIN_COURSE(gCurrCourseNum)) {
++        m->pos[1] = m->waterLevel - 100;
++    }
+ 
+     m->faceAngle[2] = 0;
+ 
+@@ -1332,6 +1335,10 @@ void update_mario_geometry_inputs(struct MarioState *m) {
+     m->ceilHeight = vec3f_find_ceil(m->pos, m->floorHeight, &m->ceil);
+     gasLevel = find_poison_gas_level(m->pos[0], m->pos[2]);
+     m->waterLevel = find_water_level(m->pos[0], m->pos[2]);
++    // Cheat: the 15 main courses are under water everywhere, for Mario only.
++    if (COURSE_IS_MAIN_COURSE(gCurrCourseNum)) {
++        m->waterLevel = 20000;
++    }
+ 
+     if (m->floor != NULL) {
+         m->floorAngle = atan2s(m->floor->normal.z, m->floor->normal.x);
+@@ -1470,7 +1477,7 @@ void update_mario_health(struct MarioState *m) {
+                     // If using the debug level select, do not lose any HP to water.
+                     if ((m->pos[1] >= (m->waterLevel - 140)) && !terrainIsSnow) {
+                         m->health += 0x1A;
+-                    } else if (!gDebugLevelSelect) {
++                    } else if (!gDebugLevelSelect && !COURSE_IS_MAIN_COURSE(gCurrCourseNum)) {
+                         m->health -= (terrainIsSnow ? 3 : 1);
+                     }
+                 }

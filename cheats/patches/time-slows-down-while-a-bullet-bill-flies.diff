@@ -1,0 +1,80 @@
+diff --git a/src/game/game_init.c b/src/game/game_init.c
+index 89da5bf..c07d629 100644
+--- a/src/game/game_init.c
++++ b/src/game/game_init.c
+@@ -360,6 +360,8 @@ void select_gfx_pool(void) {
+  * - Yields to the VI framerate twice, locking the game at 30 FPS.
+  * - Selects which framebuffer will be rendered and displayed to next time.
+  */
++extern s8 gBulletTime;
++
+ void display_and_vsync(void) {
+     profiler_log_thread5_time(BEFORE_DISPLAY_LISTS);
+     osRecvMesg(&gGfxVblankQueue, &gMainReceivedMesg, OS_MESG_BLOCK);
+@@ -373,6 +375,13 @@ void display_and_vsync(void) {
+     osViSwapBuffer((void *) PHYSICAL_TO_VIRTUAL(gPhysicalFramebuffers[sRenderedFramebuffer]));
+     profiler_log_thread5_time(THREAD5_END);
+     osRecvMesg(&gGameVblankQueue, &gMainReceivedMesg, OS_MESG_BLOCK);
++    // Cheat: wait for 4 more screen refreshes a frame.
++    if (gBulletTime) {
++        osRecvMesg(&gGameVblankQueue, &gMainReceivedMesg, OS_MESG_BLOCK);
++        osRecvMesg(&gGameVblankQueue, &gMainReceivedMesg, OS_MESG_BLOCK);
++        osRecvMesg(&gGameVblankQueue, &gMainReceivedMesg, OS_MESG_BLOCK);
++        osRecvMesg(&gGameVblankQueue, &gMainReceivedMesg, OS_MESG_BLOCK);
++    }
+     if (++sRenderedFramebuffer == 3) {
+         sRenderedFramebuffer = 0;
+     }
+diff --git a/src/game/level_update.c b/src/game/level_update.c
+index a6186c3..12f863c 100644
+--- a/src/game/level_update.c
++++ b/src/game/level_update.c
+@@ -28,6 +28,7 @@
+ #include "level_table.h"
+ #include "course_table.h"
+ #include "rumble_init.h"
++#include "behavior_data.h"
+ 
+ #define PLAY_MODE_NORMAL 0
+ #define PLAY_MODE_PAUSED 2
+@@ -959,6 +960,23 @@ void basic_update(UNUSED s16 *arg) {
+     }
+ }
+ 
++// Cheat: set while a Bullet Bill is flying. Read in game_init.c.
++s8 gBulletTime = FALSE;
++
++static void update_bullet_time(void) {
++    const BehaviorScript *bhv = segmented_to_virtual(bhvBulletBill);
++    struct ObjectNode *listHead = &gObjectLists[OBJ_LIST_GENACTOR];
++    struct Object *obj = (struct Object *) listHead->next;
++
++    gBulletTime = FALSE;
++    while ((struct ObjectNode *) obj != listHead) {
++        if (obj->behavior == bhv && obj->oAction == 2 && obj->oTimer >= 50) {
++            gBulletTime = TRUE;
++        }
++        obj = (struct Object *) obj->header.next;
++    }
++}
++
+ s32 play_mode_normal(void) {
+     if (gCurrDemoInput != NULL) {
+         print_intro_text();
+@@ -979,6 +997,7 @@ s32 play_mode_normal(void) {
+     }
+ 
+     area_update_objects();
++    update_bullet_time();
+     update_hud_values();
+ 
+     if (gCurrentArea != NULL) {
+@@ -1155,6 +1174,8 @@ s32 update_level(void) {
+ s32 init_level(void) {
+     s32 val4 = FALSE;
+ 
++    gBulletTime = FALSE;
++
+     set_play_mode(PLAY_MODE_NORMAL);
+ 
+     sDelayedWarpOp = WARP_OP_NONE;

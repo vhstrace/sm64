@@ -1,0 +1,19 @@
+diff --git a/src/game/macro_special_objects.c b/src/game/macro_special_objects.c
+index 48b82dc..68774fa 100644
+--- a/src/game/macro_special_objects.c
++++ b/src/game/macro_special_objects.c
+@@ -140,8 +140,13 @@ void spawn_macro_objects(s16 areaIndex, s16 *macroObjList) {
+         }
+ 
+         // If object has been killed, prevent it from respawning
++        // Cheat: clear the mark instead, so it always spawns.
+         if (((macroObject[MACRO_OBJ_PARAMS] >> 8) & RESPAWN_INFO_DONT_RESPAWN)
+-            != RESPAWN_INFO_DONT_RESPAWN) {
++            == RESPAWN_INFO_DONT_RESPAWN) {
++            macroObject[MACRO_OBJ_PARAMS] &= ~(RESPAWN_INFO_DONT_RESPAWN << 8);
++            macroObjList[-1] &= ~(RESPAWN_INFO_DONT_RESPAWN << 8);
++        }
++        {
+             // Spawn the new macro object.
+             newObj = spawn_object_abs_with_rot(
+                          &gMacroObjectDefaultParent, // Parent object

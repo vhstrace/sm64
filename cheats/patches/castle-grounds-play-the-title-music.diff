@@ -1,0 +1,13 @@
+diff --git a/levels/castle_grounds/script.c b/levels/castle_grounds/script.c
+index a1c899c..6f6ec87 100644
+--- a/levels/castle_grounds/script.c
++++ b/levels/castle_grounds/script.c
+@@ -125,7 +125,7 @@ const LevelScript level_castle_grounds_entry[] = {
+         JUMP_LINK(script_func_local_4),
+         TERRAIN(/*terrainData*/ castle_grounds_seg7_collision_level),
+         MACRO_OBJECTS(/*objList*/ castle_grounds_seg7_macro_objs),
+-        SET_BACKGROUND_MUSIC(/*settingsPreset*/ 0x0000, /*seq*/ SEQ_SOUND_PLAYER),
++        SET_BACKGROUND_MUSIC(/*settingsPreset*/ 0x0000, /*seq*/ SEQ_MENU_TITLE_SCREEN),
+         TERRAIN_TYPE(/*terrainType*/ TERRAIN_GRASS),
+     END_AREA(),
+ 

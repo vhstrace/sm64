@@ -1,0 +1,48 @@
+diff --git a/src/game/mario_actions_object.c b/src/game/mario_actions_object.c
+index 99f40bc..b1a5959 100644
+--- a/src/game/mario_actions_object.c
++++ b/src/game/mario_actions_object.c
+@@ -9,6 +9,7 @@
+ #include "interaction.h"
+ #include "engine/math_util.h"
+ #include "rumble_init.h"
++#include "object_list_processor.h"
+ 
+ /**
+  * Used by act_punching() to determine Mario's forward velocity during each
+@@ -24,6 +25,23 @@ void animated_stationary_ground_step(struct MarioState *m, s32 animation, u32 en
+     }
+ }
+ 
++/**
++ * Cheat: tell every enemy in one object list that it was punched.
++ */
++static void punch_all_enemies(s32 listIndex) {
++    struct ObjectNode *listHead = &gObjectLists[listIndex];
++    struct Object *obj = (struct Object *) listHead->next;
++
++    while ((struct ObjectNode *) obj != listHead) {
++        if (obj->activeFlags != ACTIVE_FLAG_DEACTIVATED && obj->oIntangibleTimer == 0
++            && (obj->oInteractType & (INTERACT_BOUNCE_TOP | INTERACT_BOUNCE_TOP2
++                                      | INTERACT_HIT_FROM_BELOW | INTERACT_KOOPA))) {
++            obj->oInteractStatus = ATTACK_PUNCH | INT_STATUS_INTERACTED | INT_STATUS_WAS_ATTACKED;
++        }
++        obj = (struct Object *) obj->header.next;
++    }
++}
++
+ s32 mario_update_punch_sequence(struct MarioState *m) {
+     u32 endAction, crouchEndAction;
+     s32 animFrame;
+@@ -34,6 +52,11 @@ s32 mario_update_punch_sequence(struct MarioState *m) {
+         endAction = ACT_IDLE, crouchEndAction = ACT_CROUCHING;
+     }
+ 
++    if (m->actionArg == 0 || m->actionArg == 3) {
++        punch_all_enemies(OBJ_LIST_GENACTOR);
++        punch_all_enemies(OBJ_LIST_PUSHABLE);
++    }
++
+     switch (m->actionArg) {
+         case 0:
+             play_sound(SOUND_MARIO_PUNCH_YAH, m->marioObj->header.gfx.cameraToObject);

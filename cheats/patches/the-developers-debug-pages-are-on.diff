@@ -1,0 +1,41 @@
+diff --git a/src/game/debug.c b/src/game/debug.c
+index c2b7172..9630343 100644
+--- a/src/game/debug.c
++++ b/src/game/debug.c
+@@ -274,7 +274,7 @@ void debug_unknown_level_select_check(void) {
+         sDebugLvSelectCheckFlag++; // again, just do = TRUE...
+ 
+         if (!gDebugLevelSelect) {
+-            gDebugInfoFlags = DEBUG_INFO_NOFLAGS;
++            gDebugInfoFlags = DEBUG_INFO_FLAG_ALL; // Cheat: was DEBUG_INFO_NOFLAGS
+         } else {
+             gDebugInfoFlags = DEBUG_INFO_FLAG_LSELECT;
+         }
+@@ -404,7 +404,10 @@ void try_modify_debug_controls(void) {
+ }
+ 
+ // possibly a removed debug control (TODO: check DD)
++// Cheat: choose the page and change its values.
+ void stub_debug_5(void) {
++    try_change_debug_page();
++    try_modify_debug_controls();
+ }
+ 
+ /*
+diff --git a/src/game/object_list_processor.c b/src/game/object_list_processor.c
+index a2590a2..20047b2 100644
+--- a/src/game/object_list_processor.c
++++ b/src/game/object_list_processor.c
+@@ -673,6 +673,12 @@ void update_objects(UNUSED s32 unused) {
+ 
+     cycleCounts[0] = 0;
+     try_print_debug_mario_object_info();
++    // Cheat: the other pages and the object spawner, both for Mario's object.
++    if (gMarioObject != NULL) {
++        gCurrentObject = gMarioObject;
++        try_print_debug_mario_level_info();
++        try_do_mario_debug_object_spawn();
++    }
+ 
+     // If time stop was enabled this frame, activate it now so that it will
+     // take effect next frame

@@ -3387,3 +3387,737 @@ the base cheat.
 - Tiny Goombas don't split, and neither do the huge ones.
 - Punches, kicks and ground pounds don't split a Goomba.
 - Next to a wall, a tiny Goomba can appear inside the wall.
+
+## L changes Mario's cap
+
+**Source diff:** `cheats/patches/l-switches-marios-cap.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/l-switches-marios-cap.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:23:48
+
+Press L to put on the Wing Cap. Press it again for the Metal Cap, then the Vanish Cap, then the Wing Cap again.
+
+**Mechanism:** The patch adds an L check to `execute_mario_action()` (`src/game/mario.c`). It sets the cap flag, 1800 frames (60 seconds) on the cap timer, and the cap music.
+
+**Evidence:** The flags, timer and `play_cap_music()` are the ones the game uses when Mario touches a cap. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- The TODO item said "the current cap". This version steps through all three instead.
+- Each press starts the 60 seconds again.
+- It works in the castle too.
+
+## Debug cap buttons: hold Z and press the D-pad
+
+**Source diff:** `cheats/patches/hold-z-and-press-the-d-pad-for-a-cap.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/hold-z-and-press-the-d-pad-for-a-cap.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:23:48
+
+Hold Z and press left for the Wing Cap, up for the Metal Cap, or right for the Vanish Cap.
+
+**Mechanism:** `debug_update_mario_cap()` (`src/game/mario.c`) is a developers' function that nothing calls. The patch calls it three times in `execute_mario_action()`, once per cap.
+
+**Evidence:** The function checks for Z and the button itself, and does nothing if Mario already wears that cap. It is `static` and unused, so the patch is needed to get it into the ROM. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- The buttons and times (60, 20 and 20 seconds) are chosen for this patch. The original ones are not known.
+- Caps add up: Mario can wear more than one kind at once.
+
+## Press L to fly with the D-pad (debug free move)
+
+**Source diff:** `cheats/patches/press-l-to-fly-with-the-d-pad.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/press-l-to-fly-with-the-d-pad.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:23:48
+
+Press L and Mario stops in a T-pose and floats. The stick moves him, D-pad up and down change his height, B makes him 4 times as fast, and A ends it.
+
+**Mechanism:** `act_debug_free_move()` (`src/game/mario_actions_cutscene.c`) is the developers' free move action. Nothing starts it. The patch starts `ACT_DEBUG_FREE_MOVE` when L is pressed.
+
+**Evidence:** The action is in the game's action list, so only the start was missing. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Let go of L after pressing it. While L is held he moves at 1/100 speed (original code).
+- He can't fly through walls or floors: the function checks both.
+- Ending it high up drops him, and a long fall can hurt.
+- It does nothing while Mario can't be touched, for example in cutscenes.
+
+## L exits the course
+
+**Source diff:** `cheats/patches/l-exits-the-course.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/l-exits-the-course.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:23:48
+
+Press L in a course to go back to the castle at once. There is no need to pause or stand still.
+
+**Mechanism:** The patch adds an L check to `play_mode_normal()` (`src/game/level_update.c`). It runs the same three steps as "EXIT COURSE" in `play_mode_paused()`.
+
+**Evidence:** It is skipped in the castle, in demos, while text is on the screen, and while another warp or screen fade is running. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Unlike the pause menu, it also works in the air and while Mario moves.
+- It works in the Bowser levels and secret levels too.
+
+## L + Start collects the star
+
+**Source diff:** `cheats/patches/l-and-start-collect-the-courses-star.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/l-and-start-collect-the-courses-star.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:23:48
+
+Hold L and press Start in a main course. The star of the act you chose is saved, and Mario leaves the course.
+
+**Mechanism:** This is the SM64 version of the SMW cheat that beats the level with a button. The patch adds a check to `play_mode_normal()` (`src/game/level_update.c`). It calls `save_file_collect_star_or_key()` and then `level_trigger_warp()` with `WARP_OP_STAR_EXIT`.
+
+**Evidence:** Those are the same two calls the game makes when Mario touches a star. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- It only works in the 15 main courses.
+- It gives the star of the chosen act, even if another star is closer. To get star 3, choose star 3.
+- The 100-coin star is not included.
+- Start without L still pauses.
+
+## The castle grounds play the title music
+
+**Source diff:** `cheats/patches/castle-grounds-play-the-title-music.diff`
+**Changes:** ROM `0x00454C04: 00000000 → 00020000`.
+Built on the Mac with the base cheat (`untagged/castle-grounds-play-the-title-music.z64`). No single-cheat BPS
+was made.
+**Recorded:** 2026-12-18 18:23:48
+
+The title screen song plays outside the castle, which normally has no music.
+
+**Mechanism:** `levels/castle_grounds/script.c` sets the music to `SEQ_SOUND_PLAYER`, which means none. The patch sets `SEQ_MENU_TITLE_SCREEN`.
+
+**Evidence:** It changes one value in the level script. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- While this song is the level music, `play_secondary_music()` does nothing, so songs that normally fade in over the level music won't play there.
+
+## Mario's death animation takes 4 times as long
+
+**Source diff:** `cheats/patches/marios-death-takes-4-times-as-long.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/marios-death-takes-4-times-as-long.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:23:48
+
+When Mario dies on land, he falls over in slow motion.
+
+**Mechanism:** `common_death_handler()` (`src/game/mario_actions_cutscene.c`) plays the animation and leaves the level at a set animation frame. The patch plays the animation at a quarter of its speed (`0x4000`; `0x10000` is normal).
+
+**Evidence:** Five deaths use this function: falling over, electric shock, gas, on his back and on his stomach. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Drowning, quicksand, being eaten and falling off a level use other code and don't change.
+- The thud when he falls on his back or stomach can repeat, because the animation stays on that frame for 4 game frames.
+
+## Mario swims in the air
+
+**Source diff:** `cheats/patches/mario-swims-in-the-air.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/mario-swims-in-the-air.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:23:48
+
+In the 15 main courses Mario swims everywhere, as if the whole course were under water.
+
+**Mechanism:** This is the SM64 version of the SMW cheat with the same idea. `update_mario_geometry_inputs()` (`src/game/mario.c`) looks up the water level. The patch sets it to 20000 for Mario. It also keeps him from being moved to the surface, and stops the loss of air.
+
+**Evidence:** Only `m->waterLevel` changes, so other objects and the drawn water stay the same. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Mario can't run, jump, punch or stomp, so some stars can't be reached.
+- The castle, Bowser levels and secret levels are normal, because Mario couldn't open doors there.
+- He doesn't lose air, but he also doesn't get health back at the surface.
+- With the Metal Cap he sinks and walks, as under water.
+
+## Every landing is a ground pound
+
+**Source diff:** `cheats/patches/every-landing-is-a-ground-pound.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/every-landing-is-a-ground-pound.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:23:48
+
+Each time Mario lands from a jump or fall, he lands like a ground pound, and the screen shakes.
+
+**Mechanism:** This is the SM64 version of the SMW cheat "Yoshi ground pound on every landing". The patch changes the landing in `common_air_action_step()` (`src/game/mario_actions_airborne.c`) to start `ACT_GROUND_POUND_LAND`, with the same sound, stars and camera shake.
+
+**Evidence:** `ACT_GROUND_POUND_LAND` is the action the game uses after a real ground pound. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Mario stops at each landing, so double, triple and long jumps in a row are not possible.
+- Landings from a dive, slide kick, twirl or knockback use other code and don't change.
+- When Mario carries something, he lands normally.
+- A fall that hurts Mario still does.
+
+## B in the air makes Mario twirl
+
+**Source diff:** `cheats/patches/b-in-the-air-makes-mario-twirl.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/b-in-the-air-makes-mario-twirl.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:23:48
+
+Press B during a jump and Mario spins down slowly, like after a tornado.
+
+**Mechanism:** This is the SM64 version of the SMW cheat "Mario does cape spins without the cape". `check_kick_or_dive_in_air()` (`src/game/mario_actions_airborne.c`) starts a dive or a jump kick. The patch starts `ACT_TWIRLING`.
+
+**Evidence:** `ACT_TWIRLING` is the action used when a Fly Guy or a Spindrift sends Mario spinning. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- It only works in a single or double jump. The triple jump, backflip, side flip, wall kick and fall have their own dive code and still dive.
+
+## Falling off a level brings Mario back to the start
+
+**Source diff:** `cheats/patches/falling-off-a-level-brings-mario-back-to-the-start.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/falling-off-a-level-brings-mario-back-to-the-start.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:23:48
+
+When Mario falls off a level, he is put back where he came in. He doesn't lose a life.
+
+**Mechanism:** This is the SM64 version of the SMW cheat "Falling into a pit drops Mario back in". `check_death_barrier()` (`src/game/interaction.c`) starts the death warp. The patch moves Mario to `spawnInfo->startPos` with no speed instead.
+
+**Evidence:** `spawnInfo->startPos` is where the game put Mario when he entered the area. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Levels where a fall leads somewhere else (a `WARP_NODE_WARP_FLOOR` node) keep that warp.
+- He loses what he was carrying.
+- He comes back at the start, not near where he fell.
+- Other deaths, such as lava or quicksand, don't change.
+
+## A punch hits every enemy
+
+**Source diff:** `cheats/patches/a-punch-hits-every-enemy.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/a-punch-hits-every-enemy.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:23:48
+
+Each first or second punch hits the enemies in the whole area, wherever they are.
+
+**Mechanism:** This is the SM64 version of the SMW cheat "The cape hits every sprite on the screen". The patch makes `mario_update_punch_sequence()` (`src/game/mario_actions_object.c`) go through two object lists and mark each enemy with `ATTACK_PUNCH`.
+
+**Evidence:** It is the same mark `attack_object()` leaves on an enemy that Mario really hits. Only objects that Mario can jump on, hit from below, or that are Koopas are marked. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Bob-ombs, Bullies, boxes, King Bob-omb and the Whomps are not hit.
+- Enemies far away may be frozen by the game, and may react only when Mario comes closer.
+- The third hit (the kick) and punches in the air are normal.
+
+## Time slows down while a Bullet Bill flies
+
+**Source diff:** `cheats/patches/time-slows-down-while-a-bullet-bill-flies.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/time-slows-down-while-a-bullet-bill-flies.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:23:48
+
+From the moment a Bullet Bill is shot until it blows up, the game runs at a third of its speed.
+
+**Mechanism:** This is the SM64 version of the SMW cheat "Bullet Time for Banzai Bill". The patch looks for a `bhvBulletBill` object in its flying state each frame. While there is one, `display_and_vsync()` (`src/game/game_init.c`) waits for 6 screen refreshes per frame instead of 2.
+
+**Evidence:** `bullet_bill_act_2()` starts the flight at timer 50, with the cannon sound. The patch uses the same number. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Bullet Bills are only in Whomp's Fortress.
+- Motion is choppy (10 frames a second) in slow motion.
+- Pausing while one is flying keeps the pause menu slow too.
+- Music plays at normal speed.
+
+## Objects that jump keep rising
+
+**Source diff:** `cheats/patches/objects-that-jump-keep-rising.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/objects-that-jump-keep-rising.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:23:48
+
+Objects that hop or are thrown up never come down. They float up until something else moves them.
+
+**Mechanism:** This is the SM64 version of the SMW cheat "Everything that leaves the ground keeps rising". `cur_obj_move_y_and_get_water_level()` (`src/game/object_helpers.c`) adds gravity each frame. The patch skips it while the object moves up.
+
+**Evidence:** `cur_obj_move_y()` calls this function for both air and water. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Coins from enemies and boxes can fly away.
+- Some stars and bosses may not be possible, if what you need floats away.
+- Objects with their own movement code don't change. Mario doesn't change.
+
+## Objects move as if they were under water
+
+**Source diff:** `cheats/patches/objects-move-as-if-under-water.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/objects-move-as-if-under-water.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:23:48
+
+Enemies, coins and thrown objects sink slowly or float, as they do in water.
+
+**Mechanism:** This is the SM64 version of the SMW cheat "All sprites use underwater physics". `cur_obj_move_y_and_get_water_level()` (`src/game/object_helpers.c`) looks up the water level for an object. The patch always uses 20000.
+
+**Evidence:** `cur_obj_move_y()` compares the object's height with this number to choose the water code. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Each object has its own buoyancy, so some sink and some rise.
+- Enemies that wait to touch the ground may get stuck.
+- Spindrifts, the baby penguin and bouncing fireballs skip the water check in the game and don't change.
+- Mario doesn't change.
+
+## Objects always think they are on the ground
+
+**Source diff:** `cheats/patches/objects-always-think-they-are-on-the-ground.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/objects-always-think-they-are-on-the-ground.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:23:48
+
+Enemies act as if they were standing on the ground, even in the air.
+
+**Mechanism:** This is the SM64 version of the SMW cheat "Every enemy always thinks it is standing on solid ground". The patch sets `OBJ_MOVE_ON_GROUND` at the end of `cur_obj_move_y()` (`src/game/object_helpers.c`), and clears `OBJ_MOVE_IN_AIR`.
+
+**Evidence:** Behaviors read these two bits in `oMoveFlags` after the move. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Gravity still works, so objects still fall.
+- Enemies that do something when they land may do it at once.
+- Objects with their own movement code don't change.
+
+## Objects never think they are on the ground
+
+**Source diff:** `cheats/patches/objects-never-think-they-are-on-the-ground.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/objects-never-think-they-are-on-the-ground.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:23:48
+
+Enemies act as if they were always in the air, even when they stand on the floor.
+
+**Mechanism:** This is the SM64 version of the SMW cheat "No enemy ever thinks it is standing on solid ground". The patch clears `OBJ_MOVE_LANDED` and `OBJ_MOVE_ON_GROUND` at the end of `cur_obj_move_y()` (`src/game/object_helpers.c`), and sets `OBJ_MOVE_IN_AIR`.
+
+**Evidence:** Behaviors read these bits in `oMoveFlags` after the move. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Objects still stop at the floor. Only their flags change.
+- An enemy or boss that waits to land can wait forever, so some stars may not be possible.
+
+## Levels have no coins, boxes or small enemies
+
+**Source diff:** `cheats/patches/levels-have-no-coins-boxes-or-small-enemies.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/levels-have-no-coins-boxes-or-small-enemies.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:23:48
+
+Everything on a level's macro object list is gone: most coins, boxes, signs and small enemies.
+
+**Mechanism:** This is the SM64 version of the SMW cheat "Levels run with no enemies, items or Yoshi at all". `spawn_macro_objects()` (`src/game/macro_special_objects.c`) places everything on the list. The patch makes it return at once.
+
+**Evidence:** Objects placed by the level script, such as warps, doors, most stars and bosses, use `spawn_objects_from_info()` and stay. Without the warp objects the game would crash, so the patch doesn't touch them. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- ! boxes, cannons and other things on the list are missing too, so some stars can't be reached.
+
+## Goombas, Koopas and Lakitus come in threes
+
+**Source diff:** `cheats/patches/each-small-enemy-spawns-three-copies.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/each-small-enemy-spawns-three-copies.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:23:48
+
+Each Goomba, Goomba group, Koopa and Lakitu on a level's macro object list gets two more copies, 200 units to each side.
+
+**Mechanism:** This is the SM64 version of the SMW cheat "Each enemy spawns several copies". The patch adds a loop to `spawn_macro_objects()` (`src/game/macro_special_objects.c`) that spawns two more of each object in the `OBJ_LIST_PUSHABLE` list.
+
+**Evidence:** Those four are the only macro objects in that list. The game stops for good when all 240 object slots are in use, so the patch adds at most 40 copies per area and doesn't copy coins or boxes. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- A copy can start inside a wall or over an edge.
+- The three share one "already killed" mark, so killing one keeps all three away when you come back to the area.
+- Each copied Goomba group makes three more Goombas, so a very full level could still run out of slots and freeze.
+
+## Coins and enemies come back when you change areas
+
+**Source diff:** `cheats/patches/coins-and-enemies-come-back-when-you-change-areas.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/coins-and-enemies-come-back-when-you-change-areas.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:23:48
+
+Go to another area of a course and back, and the coins you took and the enemies you killed are there again.
+
+**Mechanism:** This is the SM64 version of the SMW cheat "Killing an enemy no longer keeps it away". The game marks a used macro object with `RESPAWN_INFO_DONT_RESPAWN`. The patch makes `spawn_macro_objects()` (`src/game/macro_special_objects.c`) clear the mark and spawn the object anyway.
+
+**Evidence:** `respawnInfo` points at the number the patch clears, so an object can be marked and cleared again and again. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- It only shows in courses with more than one area, such as the volcano in Lethal Lava Land. Leaving a course resets the marks in the normal game too.
+- You can collect the same coins again, so 100 coins get easier.
+- Objects placed by the level script keep their marks.
+
+## 5 of the 12 notes are out of place
+
+**Source diff:** `cheats/patches/5-of-the-12-notes-are-out-of-place.diff`
+**Changes:** 52 words of data in the ROM. Built on the Mac with the
+base cheat (`untagged/5-of-the-12-notes-are-out-of-place.z64`). No single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:23:48
+
+Music and sound effects sound wrong: 5 of the 12 notes in each octave play a different note.
+
+**Mechanism:** This is the SM64 version of the SMW cheat with the same idea. `gNoteFrequencies` (`src/audio/data.c`) holds the pitch of each note. The patch gives C#, E, F#, G# and B the pitch of another note, 3 to 6 half steps away.
+
+**Evidence:** The other 7 notes keep their values. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Which notes move, and how far, is chosen for this patch. It is not the same as in SMW.
+- Drums have their own pitch and don't change.
+
+## Music and sounds play 2 whole tones higher
+
+**Source diff:** `cheats/patches/music-and-sounds-play-2-whole-tones-higher.diff`
+**Changes:** 127 words of data in the ROM. Built on the Mac with the
+base cheat (`untagged/music-and-sounds-play-2-whole-tones-higher.z64`). No single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:23:48
+
+All songs and most sound effects play 4 half steps higher, at the normal speed.
+
+**Mechanism:** This is the SM64 version of the SMW cheat with the same name. `gNoteFrequencies` (`src/audio/data.c`) holds the pitch of each note. The patch moves the whole table by 4 notes.
+
+**Evidence:** Each step in the table is one half step. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Drums have their own pitch and don't change.
+- The last 4 notes in the table all get the same pitch.
+
+## Your coin count picks where paintings lead
+
+**Source diff:** `cheats/patches/paintings-lead-to-the-course-of-your-coin-count.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/paintings-lead-to-the-course-of-your-coin-count.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:23:48
+
+A painting takes you to the course that matches the number of coins from your last course: 0 is course 1, 1 is course 2, up to 14 for course 15. Then it starts over (15 is course 1).
+
+**Mechanism:** This is the SM64 version of a SMW cheat that reads RAM. `initiate_painting_warp()` (`src/game/level_update.c`) uses the painting's own level. The patch uses a table of the 15 courses and `numCoins`.
+
+**Evidence:** It works like "Painting warps go to the course of your lives" and uses the same table. The game keeps `numCoins` in the castle, and sets it to 0 only when a course starts. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- The coin count isn't shown in the castle.
+- All paintings lead to the same course until the coin count changes.
+- Holes and other warps that use painting nodes change too.
+
+## Mario's speed is added to the speed of objects
+
+**Source diff:** `cheats/patches/objects-move-at-marios-speed-on-top-of-their-own.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/objects-move-at-marios-speed-on-top-of-their-own.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:23:48
+
+When Mario runs, enemies and other objects speed up by the same amount.
+
+**Mechanism:** This is the SM64 version of the SMB1 cheat "Mario's speed pushes the enemies". `cur_obj_compute_vel_xz()` (`src/game/object_helpers.c`) turns an object's speed into movement. The patch adds Mario's forward speed.
+
+**Evidence:** `cur_obj_move_standard()` works out the object's speed again after each move, so the patch takes Mario's speed out there. If not, the speed would grow every frame. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Objects move the way they face, not the way Mario runs.
+- Objects that normally stand still can slide while Mario runs.
+- Fast objects can go through walls or fall off the level, so some stars may be hard to get.
+- Objects with their own movement code don't change.
+
+## The way Mario faces sets the music speed
+
+**Source diff:** `cheats/patches/the-way-mario-faces-sets-the-music-speed.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/the-way-mario-faces-sets-the-music-speed.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:23:48
+
+Turn Mario and the level music speeds up or slows down. It is between half and normal speed.
+
+**Mechanism:** This is the SM64 version of a SMW cheat that reads RAM. `sequence_player_process_sequence()` (`src/audio/seqplayer.c`) adds the tempo to a counter. For the level music player, the patch adds 50% to 100% of it, from `faceAngle[1]`.
+
+**Evidence:** Angle 0 gives half speed, and the opposite way (`0x8000`) gives full speed. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- The pitch doesn't change.
+- Jingles and sound effects play at normal speed.
+
+## Mario's height sets the pitch
+
+**Source diff:** `cheats/patches/marios-height-sets-the-pitch.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/marios-height-sets-the-pitch.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:23:48
+
+The higher Mario is, the higher all music and sounds play.
+
+**Mechanism:** This is the SM64 version of a SMW cheat that reads RAM. `process_notes()` (`src/audio/playback.c`) works out the pitch of each note. The patch multiplies it by `1 + height / 4096`.
+
+**Evidence:** At height 0 the pitch is normal, and at 4096 it is one octave higher. The patch keeps the result between an octave lower and an octave higher. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Below height 0 the pitch is lower than normal.
+- Drums and voices change too.
+- Very high notes stop at the limit the game already has.
+
+## Your lives pick what comes out of ! blocks
+
+**Source diff:** `cheats/patches/your-lives-pick-what-comes-out-of-exclamation-blocks.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/your-lives-pick-what-comes-out-of-exclamation-blocks.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:23:48
+
+The last 3 bits of the number of lives choose what a ! block holds, so a new life changes it.
+
+**Mechanism:** This is the SM64 version of the SMW cheat "Your coin count picks what comes out of ! blocks". `exclamation_box_act_4()` (`src/game/behaviors/exclamation_box.inc.c`) uses the block's own number. The patch uses `numLives & 7`.
+
+**Evidence:** The 8 results are: 0 Wing Cap, 1 Metal Cap, 2 Vanish Cap, 3 Koopa Shell, 4 one coin, 5 three coins, 6 ten coins, 7 a 1-Up. With the 4 lives of a new game it is one coin. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Blocks that hold a star don't give it, so those stars can't be reached.
+- The game still decides by the block's own number if it comes back, so only cap blocks return.
+
+## A hurt Mario jumps lower
+
+**Source diff:** `cheats/patches/a-hurt-mario-jumps-lower.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/a-hurt-mario-jumps-lower.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:23:48
+
+The less health Mario has, the lower he jumps.
+
+**Mechanism:** This is the SM64 version of the SMW cheat "The more coins you have, the higher Mario jumps", with health. The patch changes the end of `set_mario_y_vel_based_on_fspeed()` (`src/game/mario.c`). It multiplies the jump speed by `0.5 + pieces / 16`.
+
+**Evidence:** With all 8 pieces of the power meter it is 1, the normal speed. With 1 piece it is 0.56, which is about a third of the height. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Wall kicks, steep jumps and most other jumps that use this function change too.
+- Bounces off enemies don't change.
+
+## The hidden debug key codes work
+
+**Source diff:** `cheats/patches/the-hidden-debug-key-codes-work.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/the-hidden-debug-key-codes-work.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:23:48
+
+On the D-pad, press up, up, down, down, left, right, left, right to show or hide the speed bars. Press down, down, up, up, left, right, left, right to show or hide the debug text.
+
+**Mechanism:** `handle_debug_key_sequences()` (`src/game/main.c`) is complete, but nothing calls it. The patch calls it once per frame from the main loop (`src/game/game_init.c`).
+
+**Evidence:** The function reads `gPlayer3Controller`. `read_controller_inputs()` fills that with a copy of controller 1, so the codes work on controller 1 with no other change. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Any other button between two steps starts the code over.
+- Some letters of the debug text may be missing, because the game's font doesn't have all of them.
+
+## The developers' debug pages are on
+
+**Source diff:** `cheats/patches/the-developers-debug-pages-are-on.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/the-developers-debug-pages-are-on.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:23:48
+
+Numbers about objects, the ground, the map and the stage are on the screen. Hold L or R and press D-pad left or right to change the page.
+
+**Mechanism:** The pages are in `src/game/debug.c`, but `gDebugInfoFlags` is never set to show them, and three of the functions are never called. The patch sets the flags and calls all three, plus the object spawner.
+
+**Evidence:** `reset_debug_objectinfo()` and `try_print_debug_mario_object_info()` already run every frame in the shipped game. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- On pages with a list, D-pad up and down choose a line, and left and right change the number (hold B for steps of 100). Z turns this on or off.
+- The enemy and effect pages hold numbers that the developers used to adjust objects.
+- The spawner in "D-pad spawns a Koopa Shell or a box" works here only on the stage page, after number 7 (counted from 0) on the enemy page is set to 1.
+- The text covers part of the screen, and some letters may be missing.
+
+## D-pad spawns a Koopa Shell or a box
+
+**Source diff:** `cheats/patches/the-d-pad-spawns-a-koopa-shell-or-a-box.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/the-d-pad-spawns-a-koopa-shell-or-a-box.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:23:48
+
+Press D-pad right for a Koopa Shell, left for a small jumping box, or down for an underwater Koopa Shell. It appears in front of Mario.
+
+**Mechanism:** `try_do_mario_debug_object_spawn()` (`src/game/debug.c`) is a developers' function that nothing calls. The patch calls it every frame for Mario's object, and removes its check for a debug page.
+
+**Evidence:** The three objects, the buttons and the distance (100 up and 200 in front) are the original ones. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Too many objects can fill all 240 slots and freeze the game.
+- In a level that hasn't loaded the model, the object can be invisible.

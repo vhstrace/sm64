@@ -1,0 +1,23 @@
+diff --git a/src/game/mario.c b/src/game/mario.c
+index 32c63c9..c27c3cd 100644
+--- a/src/game/mario.c
++++ b/src/game/mario.c
+@@ -30,6 +30,7 @@
+ #include "object_list_processor.h"
+ #include "print.h"
+ #include "save_file.h"
++#include "seq_ids.h"
+ #include "sound_init.h"
+ #include "rumble_init.h"
+ 
+@@ -1750,6 +1751,10 @@ s32 execute_mario_action(UNUSED struct Object *o) {
+         squish_mario_model(gMarioState);
+         set_submerged_cam_preset_and_spawn_bubbles(gMarioState);
+         update_mario_health(gMarioState);
++        // Cheat: call the unused cap buttons (Z and a D-pad direction).
++        debug_update_mario_cap(L_JPAD, MARIO_WING_CAP, 1800, SEQUENCE_ARGS(4, SEQ_EVENT_POWERUP));
++        debug_update_mario_cap(U_JPAD, MARIO_METAL_CAP, 600, SEQUENCE_ARGS(4, SEQ_EVENT_METAL_CAP));
++        debug_update_mario_cap(R_JPAD, MARIO_VANISH_CAP, 600, SEQUENCE_ARGS(4, SEQ_EVENT_POWERUP));
+         update_mario_info_for_cam(gMarioState);
+         mario_update_hitbox_and_cap_model(gMarioState);
+ 

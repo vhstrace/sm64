@@ -1,0 +1,32 @@
+diff --git a/src/audio/seqplayer.c b/src/audio/seqplayer.c
+index b65fa60..cb33c79 100644
+--- a/src/audio/seqplayer.c
++++ b/src/audio/seqplayer.c
+@@ -6,6 +6,7 @@
+ #include "heap.h"
+ #include "load.h"
+ #include "seqplayer.h"
++#include "game/level_update.h"
+ 
+ #define PORTAMENTO_IS_SPECIAL(x) ((x).mode & 0x80)
+ #define PORTAMENTO_MODE(x) ((x).mode & ~0x80)
+@@ -2341,7 +2342,18 @@ void sequence_player_process_sequence(struct SequencePlayer *seqPlayer) {
+     }
+ 
+     // Check if we surpass the number of ticks needed for a tatum, else stop.
+-    seqPlayer->tempoAcc += seqPlayer->tempo;
++    // Cheat: level music plays at half speed when Mario faces angle 0, and at
++    // normal speed when he faces the other way.
++    if (seqPlayer == &gSequencePlayers[SEQ_PLAYER_LEVEL]) {
++        s32 angle = gMarioStates[0].faceAngle[1];
++
++        if (angle < 0) {
++            angle = -angle;
++        }
++        seqPlayer->tempoAcc += ((u32) seqPlayer->tempo * (0x8000 + angle)) >> 16;
++    } else {
++        seqPlayer->tempoAcc += seqPlayer->tempo;
++    }
+ #if defined(VERSION_SH) || defined(VERSION_CN)
+     seqPlayer->tempoAcc += seqPlayer->tempoAdd;
+ #endif

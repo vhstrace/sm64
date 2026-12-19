@@ -1,0 +1,14 @@
+diff --git a/src/game/mario_actions_cutscene.c b/src/game/mario_actions_cutscene.c
+index fcee2c2..69e19b3 100644
+--- a/src/game/mario_actions_cutscene.c
++++ b/src/game/mario_actions_cutscene.c
+@@ -678,7 +678,8 @@ s32 act_fall_after_star_grab(struct MarioState *m) {
+ }
+ 
+ s32 common_death_handler(struct MarioState *m, s32 animation, s32 frameToDeathWarp) {
+-    s32 animFrame = set_mario_animation(m, animation);
++    // Cheat: play the animation at a quarter of its speed.
++    s32 animFrame = set_mario_anim_with_accel(m, animation, 0x4000);
+     if (animFrame == frameToDeathWarp) {
+         level_trigger_warp(m, WARP_OP_DEATH);
+     }

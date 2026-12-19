@@ -1,0 +1,27 @@
+diff --git a/src/game/game_init.c b/src/game/game_init.c
+index 89da5bf..4f413ec 100644
+--- a/src/game/game_init.c
++++ b/src/game/game_init.c
+@@ -693,6 +693,9 @@ void thread5_game_loop(UNUSED void *arg) {
+ 
+         display_and_vsync();
+ 
++        // Cheat: call the unused key code check.
++        handle_debug_key_sequences();
++
+         // when debug info is enabled, print the "BUF %d" information.
+         if (gShowDebugText) {
+             // subtract the end of the gfx pool with the display list to obtain the
+diff --git a/src/game/main.h b/src/game/main.h
+index e0a670a..10f21c2 100644
+--- a/src/game/main.h
++++ b/src/game/main.h
+@@ -34,6 +34,8 @@ extern s8 D_8032C650;
+ extern s8 gShowProfiler;
+ extern s8 gShowDebugText;
+ 
++void handle_debug_key_sequences(void);
++
+ void set_vblank_handler(s32 index, struct VblankHandler *handler, OSMesgQueue *queue, OSMesg *msg);
+ void dispatch_audio_sptask(struct SPTask *spTask);
+ void exec_display_list(struct SPTask *spTask);

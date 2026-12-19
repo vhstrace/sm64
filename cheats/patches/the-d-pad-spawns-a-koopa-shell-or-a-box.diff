@@ -1,0 +1,30 @@
+diff --git a/src/game/debug.c b/src/game/debug.c
+index c2b7172..728ddcb 100644
+--- a/src/game/debug.c
++++ b/src/game/debug.c
+@@ -473,7 +473,8 @@ void try_print_debug_mario_level_info(void) {
+ void try_do_mario_debug_object_spawn(void) {
+     UNUSED u8 filler[4];
+ 
+-    if (sDebugPage == DEBUG_PAGE_STAGEINFO && gDebugInfo[DEBUG_PAGE_ENEMYINFO][7] == 1) {
++    // Cheat: was only on the stage info page, with b7 set to 1.
++    {
+         if (gPlayer1Controller->buttonPressed & R_JPAD) {
+             spawn_object_relative(0, 0, 100, 200, gCurrentObject, MODEL_KOOPA_SHELL, bhvKoopaShell);
+         }
+diff --git a/src/game/object_list_processor.c b/src/game/object_list_processor.c
+index a2590a2..d06b9a3 100644
+--- a/src/game/object_list_processor.c
++++ b/src/game/object_list_processor.c
+@@ -673,6 +673,11 @@ void update_objects(UNUSED s32 unused) {
+ 
+     cycleCounts[0] = 0;
+     try_print_debug_mario_object_info();
++    // Cheat: call the unused object spawner.
++    if (gMarioObject != NULL) {
++        gCurrentObject = gMarioObject;
++        try_do_mario_debug_object_spawn();
++    }
+ 
+     // If time stop was enabled this frame, activate it now so that it will
+     // take effect next frame

@@ -1,0 +1,35 @@
+diff --git a/src/audio/playback.c b/src/audio/playback.c
+index 333d084..0cbde67 100644
+--- a/src/audio/playback.c
++++ b/src/audio/playback.c
+@@ -8,6 +8,7 @@
+ #include "synthesis.h"
+ #include "effects.h"
+ #include "external.h"
++#include "game/level_update.h"
+ 
+ void note_set_resampling_rate(struct Note *note, f32 resamplingRateInput);
+ 
+@@ -345,6 +346,7 @@ void process_notes(void) {
+     f32 scale;
+ #if !defined(VERSION_SH) && !defined(VERSION_CN)
+     f32 frequency;
++    f32 heightScale;
+ #if defined(VERSION_JP) || defined(VERSION_US)
+     u8 reverbVol;
+ #endif
+@@ -614,6 +616,14 @@ void process_notes(void) {
+ 
+             scale = note->adsrVolScale;
+             frequency *= note->vibratoFreqScale * note->portamentoFreqScale;
++            // Cheat: an octave higher for every 4096 units Mario is up.
++            heightScale = 1.0f + gMarioStates[0].pos[1] / 4096.0f;
++            if (heightScale < 0.5f) {
++                heightScale = 0.5f;
++            } else if (heightScale > 2.0f) {
++                heightScale = 2.0f;
++            }
++            frequency *= heightScale;
+             cap = 3.99992f;
+             if (gAiFrequency != 32006) {
+                 frequency *= US_FLOAT(32000.0) / (f32) gAiFrequency;

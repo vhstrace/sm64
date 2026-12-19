@@ -1,0 +1,42 @@
+diff --git a/src/game/macro_special_objects.c b/src/game/macro_special_objects.c
+index 48b82dc..d0419ff 100644
+--- a/src/game/macro_special_objects.c
++++ b/src/game/macro_special_objects.c
+@@ -107,6 +107,8 @@ void spawn_macro_objects(s16 areaIndex, s16 *macroObjList) {
+     s16 macroObject[5]; // see the 5 #define statements above
+     struct Object *newObj;
+     struct LoadedPreset preset;
++    s32 copy;
++    s32 numCopies = 0;
+ 
+     gMacroObjectDefaultParent.header.gfx.areaIndex = areaIndex;
+     gMacroObjectDefaultParent.header.gfx.activeAreaIndex = areaIndex;
+@@ -163,6 +165,28 @@ void spawn_macro_objects(s16 areaIndex, s16 *macroObjList) {
+             newObj->respawnInfoType = RESPAWN_INFO_TYPE_16;
+             newObj->respawnInfo = macroObjList - 1;
+             newObj->parentObj = newObj;
++
++            // Cheat: two more of each enemy, next to it. At most 40 extra
++            // objects, so the game doesn't run out of object slots.
++            for (copy = -200; copy <= 200; copy += 400) {
++                if (get_object_list_from_behavior(segmented_to_virtual(preset.behavior))
++                        != OBJ_LIST_PUSHABLE
++                    || numCopies >= 40) {
++                    break;
++                }
++                newObj = spawn_object_abs_with_rot(
++                    &gMacroObjectDefaultParent, 0, preset.model, preset.behavior,
++                    macroObject[MACRO_OBJ_X] + copy, macroObject[MACRO_OBJ_Y],
++                    macroObject[MACRO_OBJ_Z], 0, convert_rotation(macroObject[MACRO_OBJ_Y_ROT]), 0);
++                newObj->oUnusedBhvParams = macroObject[MACRO_OBJ_PARAMS];
++                newObj->oBhvParams = ((macroObject[MACRO_OBJ_PARAMS] & 0x00FF) << 16)
++                                     + (macroObject[MACRO_OBJ_PARAMS] & 0xFF00);
++                newObj->oBhvParams2ndByte = macroObject[MACRO_OBJ_PARAMS] & 0x00FF;
++                newObj->respawnInfoType = RESPAWN_INFO_TYPE_16;
++                newObj->respawnInfo = macroObjList - 1;
++                newObj->parentObj = newObj;
++                numCopies++;
++            }
+         }
+     }
+ }

@@ -1,0 +1,35 @@
+diff --git a/src/game/mario.c b/src/game/mario.c
+index 32c63c9..90052b8 100644
+--- a/src/game/mario.c
++++ b/src/game/mario.c
+@@ -30,6 +30,7 @@
+ #include "object_list_processor.h"
+ #include "print.h"
+ #include "save_file.h"
++#include "seq_ids.h"
+ #include "sound_init.h"
+ #include "rumble_init.h"
+ 
+@@ -1750,6 +1751,22 @@ s32 execute_mario_action(UNUSED struct Object *o) {
+         squish_mario_model(gMarioState);
+         set_submerged_cam_preset_and_spawn_bubbles(gMarioState);
+         update_mario_health(gMarioState);
++        // Cheat: L puts on the Wing Cap, then the Metal Cap, then the Vanish Cap.
++        if (gMarioState->controller->buttonPressed & L_TRIG) {
++            u32 newCap = MARIO_WING_CAP;
++            u16 capMusic = SEQUENCE_ARGS(4, SEQ_EVENT_POWERUP);
++
++            if (gMarioState->flags & MARIO_WING_CAP) {
++                newCap = MARIO_METAL_CAP;
++                capMusic = SEQUENCE_ARGS(4, SEQ_EVENT_METAL_CAP);
++            } else if (gMarioState->flags & MARIO_METAL_CAP) {
++                newCap = MARIO_VANISH_CAP;
++            }
++            gMarioState->flags &= ~(MARIO_WING_CAP | MARIO_METAL_CAP | MARIO_VANISH_CAP);
++            gMarioState->flags |= newCap | MARIO_CAP_ON_HEAD;
++            gMarioState->capTimer = 1800;
++            play_cap_music(capMusic);
++        }
+         update_mario_info_for_cam(gMarioState);
+         mario_update_hitbox_and_cap_model(gMarioState);
+ 

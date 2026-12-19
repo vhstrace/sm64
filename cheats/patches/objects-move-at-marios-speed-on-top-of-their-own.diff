@@ -1,0 +1,35 @@
+diff --git a/src/game/object_helpers.c b/src/game/object_helpers.c
+index 54cf24f..8e0ec23 100644
+--- a/src/game/object_helpers.c
++++ b/src/game/object_helpers.c
+@@ -1425,8 +1425,11 @@ void cur_obj_move_y_with_terminal_vel(void) {
+ }
+ 
+ void cur_obj_compute_vel_xz(void) {
+-    o->oVelX = o->oForwardVel * sins(o->oMoveAngleYaw);
+-    o->oVelZ = o->oForwardVel * coss(o->oMoveAngleYaw);
++    // Cheat: add Mario's speed.
++    f32 speed = o->oForwardVel + gMarioStates[0].forwardVel;
++
++    o->oVelX = speed * sins(o->oMoveAngleYaw);
++    o->oVelZ = speed * coss(o->oMoveAngleYaw);
+ }
+ 
+ f32 increment_velocity_toward_range(f32 value, f32 center, f32 zeroThreshold, f32 increment) {
+@@ -1814,13 +1817,15 @@ void cur_obj_move_standard(s16 steepSlopeAngleDegrees) {
+         cur_obj_move_xz(steepSlopeNormalY, careAboutEdgesAndSteepSlopes);
+         cur_obj_move_y(gravity, bounciness, buoyancy);
+ 
+-        if (o->oForwardVel < 0.0f) {
++        if (o->oForwardVel + gMarioStates[0].forwardVel < 0.0f) {
+             negativeSpeed = TRUE;
+         }
+         o->oForwardVel = sqrtf(sqr(o->oVelX) + sqr(o->oVelZ));
+         if (negativeSpeed == TRUE) {
+             o->oForwardVel = -o->oForwardVel;
+         }
++        // Cheat: take Mario's speed out again, or it would add up every frame.
++        o->oForwardVel -= gMarioStates[0].forwardVel;
+     }
+ }
+ 

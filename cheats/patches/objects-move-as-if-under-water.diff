@@ -1,0 +1,13 @@
+diff --git a/src/game/object_helpers.c b/src/game/object_helpers.c
+index 54cf24f..eb71b8d 100644
+--- a/src/game/object_helpers.c
++++ b/src/game/object_helpers.c
+@@ -1320,7 +1320,7 @@ static f32 cur_obj_move_y_and_get_water_level(f32 gravity, f32 buoyancy) {
+     if (o->activeFlags & ACTIVE_FLAG_UNK10) {
+         waterLevel = FLOOR_LOWER_LIMIT;
+     } else {
+-        waterLevel = find_water_level(o->oPosX, o->oPosZ);
++        waterLevel = 20000.0f; // Cheat: was find_water_level(o->oPosX, o->oPosZ)
+     }
+ 
+     return waterLevel;

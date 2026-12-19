@@ -1,0 +1,16 @@
+diff --git a/src/game/object_helpers.c b/src/game/object_helpers.c
+index 54cf24f..9e5ad50 100644
+--- a/src/game/object_helpers.c
++++ b/src/game/object_helpers.c
+@@ -1311,7 +1311,10 @@ static void cur_obj_move_update_ground_air_flags(UNUSED f32 gravity, f32 bouncin
+ static f32 cur_obj_move_y_and_get_water_level(f32 gravity, f32 buoyancy) {
+     f32 waterLevel;
+ 
+-    o->oVelY += gravity + buoyancy;
++    // Cheat: no gravity while the object goes up.
++    if (o->oVelY <= 0.0f) {
++        o->oVelY += gravity + buoyancy;
++    }
+     if (o->oVelY < -78.0f) {
+         o->oVelY = -78.0f;
+     }
