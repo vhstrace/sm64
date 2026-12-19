@@ -3017,6 +3017,7 @@ the base cheat.
 
 - Not tested.
 - Lava, falls, gas, drowning and quicksand still hurt. They don't use this check.
+- Enemies that grab and throw Mario can still grab him.
 
 ## L turns the debug text on and off
 
@@ -3326,7 +3327,7 @@ Bullies stay in one place and don't turn toward you while they stand at home.
 
 **Mechanism:** This is the SM64 version of the SMW cheat "Every Chargin' Chuck stands there and does nothing". The patch sets the speeds in `bully_act_chase_mario()` and in the patrol code (`src/game/behaviors/bully.inc.c`) to 0.
 
-**Evidence:** All five speeds are in this file: two patrol speeds (5) and the chase speeds (3, 20 and 30). `git apply --check` passes against `master`, and it builds with
+**Evidence:** The changed speeds are the two patrol speeds (5) and the chase speeds (3, 20 and 30). `git apply --check` passes against `master`, and it builds with
 the base cheat.
 
 **Revisions:** US (rev 0) only. Others not checked.
@@ -3335,6 +3336,8 @@ the base cheat.
 
 - Not tested.
 - They still play their walking animation.
+- They still move a little after a hit and when they back away from an edge.
+  Those speeds (1 and 5) don't change.
 - They turn toward Mario when he is close.
 - Mario can still push them into the lava.
 - Touching one still knocks Mario back.
