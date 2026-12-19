@@ -1,0 +1,18 @@
+diff --git a/src/game/game_init.c b/src/game/game_init.c
+index 89da5bf..c4a9d4d 100644
+--- a/src/game/game_init.c
++++ b/src/game/game_init.c
+@@ -373,6 +373,13 @@ void display_and_vsync(void) {
+     osViSwapBuffer((void *) PHYSICAL_TO_VIRTUAL(gPhysicalFramebuffers[sRenderedFramebuffer]));
+     profiler_log_thread5_time(THREAD5_END);
+     osRecvMesg(&gGameVblankQueue, &gMainReceivedMesg, OS_MESG_BLOCK);
++    // Cheat: while L is held, wait for 4 more screen refreshes a frame.
++    if (gPlayer1Controller != NULL && (gPlayer1Controller->buttonDown & L_TRIG)) {
++        osRecvMesg(&gGameVblankQueue, &gMainReceivedMesg, OS_MESG_BLOCK);
++        osRecvMesg(&gGameVblankQueue, &gMainReceivedMesg, OS_MESG_BLOCK);
++        osRecvMesg(&gGameVblankQueue, &gMainReceivedMesg, OS_MESG_BLOCK);
++        osRecvMesg(&gGameVblankQueue, &gMainReceivedMesg, OS_MESG_BLOCK);
++    }
+     if (++sRenderedFramebuffer == 3) {
+         sRenderedFramebuffer = 0;
+     }

@@ -1,0 +1,17 @@
+diff --git a/src/game/mario.c b/src/game/mario.c
+index 32c63c9..b7742c6 100644
+--- a/src/game/mario.c
++++ b/src/game/mario.c
+@@ -1455,6 +1455,12 @@ void update_mario_health(struct MarioState *m) {
+     s32 terrainIsSnow;
+ 
+     if (m->health >= 0x100) {
++        // Cheat: L fills the power meter.
++        if (m->controller->buttonPressed & L_TRIG) {
++            m->health = 0x880;
++            m->hurtCounter = 0;
++        }
++
+         // When already healing or hurting Mario, Mario's HP is not changed any more here.
+         if (((u32) m->healCounter | (u32) m->hurtCounter) == 0) {
+             if ((m->input & INPUT_IN_POISON_GAS) && !(m->action & ACT_FLAG_INTANGIBLE)) {

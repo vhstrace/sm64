@@ -2949,3 +2949,438 @@ base cheat.
 - King Bob-omb, the pink Bob-omb Buddies and Bowser's mines are other
   objects and are not changed.
 - Changes the same code as "Bob-omb fuses burn ten times as fast".
+
+## Koopa the Quick runs half as fast
+
+**Source diff:** `cheats/patches/koopa-the-quick-runs-half-as-fast.diff`
+**Changes:** ROM `0x000B8200: 3C0140C0 → 3C014040`, `0x000B8218: 3C014080 → 3C014000`.
+Built on the Mac with the base cheat (`untagged/koopa-the-quick-runs-half-as-fast.z64`). No single-cheat BPS
+was made.
+**Recorded:** 2026-12-18 18:12:26
+
+Both races against Koopa the Quick are much easier to win.
+
+**Mechanism:** `koopa_the_quick_act_race()` (`src/game/behaviors/koopa.inc.c`) sets `oKoopaAgility` to 4 in Bob-omb Battlefield and 6 in Tiny-Huge Island, and runs at `agility * 6` (more downhill). The patch uses 2 and 3.
+
+**Evidence:** The same number also sets how fast he speeds up and turns, so he takes the same path. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- He still hurries (agility 8) if Mario finishes first or uses a cannon and is far away.
+- His jumps go half as far, so he could get stuck at a gap or an edge on the way.
+
+## Press L to refill Mario's health
+
+**Source diff:** `cheats/patches/l-refills-marios-health.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/l-refills-marios-health.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:12:26
+
+Pressing L fills the power meter.
+
+**Mechanism:** The patch adds a check at the start of `update_mario_health()` (`src/game/mario.c`): when L is pressed, `health` becomes `0x880` (full) and any damage still being counted down is dropped.
+
+**Evidence:** `0x880` is the same maximum the function uses. The shipped game doesn't use L while you play. The check is inside `if (m->health >= 0x100)`, so it does nothing once Mario is dead. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- It also refills air underwater, because air is the same meter.
+- Falling off a level or sinking in quicksand still kills Mario.
+
+## Hold L and enemies can't hurt Mario
+
+**Source diff:** `cheats/patches/hold-l-and-nothing-can-hurt-mario.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/hold-l-and-nothing-can-hurt-mario.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:12:26
+
+While L is held, enemies, flames and shocks don't hurt Mario. He doesn't blink.
+
+**Mechanism:** `mario_process_interactions()` (`src/game/interaction.c`) works out `sInvulnerable` each frame from Mario's action and his blink timer. The patch adds "or L is held".
+
+**Evidence:** `sInvulnerable` is read by the code for damage, flames, shocks, Bullies and Snufit balls. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Lava, falls, gas, drowning and quicksand still hurt. They don't use this check.
+
+## L turns the debug text on and off
+
+**Source diff:** `cheats/patches/l-turns-the-debug-text-on-and-off.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/l-turns-the-debug-text-on-and-off.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:12:26
+
+Press L to show or hide the developers' text: free memory (`MEM`), graphics buffer (`BUF`), and Mario's floor angle (`ANG`), speed (`SPD`) and action number (`STA`).
+
+**Mechanism:** The text is drawn when `gShowDebugText` is set, but nothing in the shipped game sets it. The patch flips it on each L press in the main loop (`src/game/game_init.c`).
+
+**Evidence:** `gShowDebugText` is read in `game_init.c`, `mario.c` and `rendering_graph_node.c`, and all three reads are in the US ROM. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Some letters may be missing, because the game's font doesn't have all of them.
+
+## The debug text is always on
+
+**Source diff:** `cheats/patches/the-debug-text-is-on.diff`
+**Changes:** ROM `0x000E8598: 00000000 → 01000000`.
+Built on the Mac with the base cheat (`untagged/the-debug-text-is-on.z64`). No single-cheat BPS
+was made.
+**Recorded:** 2026-12-18 18:12:26
+
+The developers' text is on the screen from power on: `MEM`, `BUF`, `ANG`, `SPD` and `STA`.
+
+**Mechanism:** `gShowDebugText` (`src/game/main.c`) starts as `FALSE`. The patch makes it `TRUE`.
+
+**Evidence:** Nothing in the shipped game clears it: the key code function `handle_debug_key_sequences()` is never called. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Some letters may be missing, because the game's font doesn't have all of them.
+
+## The debug speed bars are on
+
+**Source diff:** `cheats/patches/the-debug-speed-bars-are-on.diff`
+**Changes:** ROM `0x000E8594: 00000000 → 01000000`.
+Built on the Mac with the base cheat (`untagged/the-debug-speed-bars-are-on.z64`). No single-cheat BPS
+was made.
+**Recorded:** 2026-12-18 18:12:26
+
+Colored bars show how long the game, the sound and the graphics take in each frame. L switches between two views.
+
+**Mechanism:** `gShowProfiler` (`src/game/main.c`) starts as `FALSE`. The patch makes it `TRUE`, and the main loop then calls `draw_profiler()` (`src/game/profiler.c`).
+
+**Evidence:** `draw_profiler()` is in the US ROM, and its L check is the original code. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+
+## No music
+
+**Source diff:** `cheats/patches/no-music.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/no-music.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:12:26
+
+There is no music. Sound effects still play.
+
+**Mechanism:** `seq_player_play_sequence()` (`src/audio/external.c`) starts every song. The patch makes it return before it loads the song, unless it is for the sound effects player.
+
+**Evidence:** Player 0 is level music, 1 is jingles and 2 is sound effects. The code that fades or stops music checks `enabled` first, and a player that never starts isn't enabled. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Short jingles, such as the star fanfare and the puzzle jingle, are silent too.
+
+## The game runs at half speed
+
+**Source diff:** `cheats/patches/the-game-runs-at-half-speed.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/the-game-runs-at-half-speed.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:12:26
+
+Everything moves at half speed. Music plays at normal speed.
+
+**Mechanism:** `display_and_vsync()` (`src/game/game_init.c`) waits for the screen to refresh twice per game frame (30 frames a second). The patch waits two more times (15 a second).
+
+**Evidence:** The added lines are copies of the original wait, `osRecvMesg(&gGameVblankQueue, ...)`. Sound runs in its own thread. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Motion is choppy, because the game draws half as many frames.
+
+## Hold L for slow motion
+
+**Source diff:** `cheats/patches/hold-l-for-slow-motion.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/hold-l-for-slow-motion.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:12:26
+
+The game runs at a third of its speed while L is held.
+
+**Mechanism:** This is the SM64 version of the SMW slow motion cheat. The patch makes `display_and_vsync()` (`src/game/game_init.c`) wait for 4 more screen refreshes per frame while L is held, so a frame takes 6 instead of 2.
+
+**Evidence:** The added lines are copies of the original wait. The controller is read once per game frame. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Motion is choppy (10 frames a second) while L is held.
+- It also works in menus and cutscenes.
+
+## Mario floats unless A is held
+
+**Source diff:** `cheats/patches/mario-floats-unless-a-is-held.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/mario-floats-unless-a-is-held.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:12:26
+
+Mario falls slowly, like on the moon. Hold A to fall at the normal speed.
+
+**Mechanism:** This is the SM64 version of the SMW cheat "Low gravity while the jump button is released". `apply_gravity()` (`src/game/mario_step.c`) takes 4 off Mario's upward speed each frame. The patch takes 1 while A is not held.
+
+**Evidence:** The changed line is in the last branch, which most jumps and falls use. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Letting go of A early still cuts a jump short, as in the normal game. Then Mario floats down.
+- Long jumps, slide kicks, flying, twirling and lava bounces have their own gravity and don't change.
+- A long fall can still hurt Mario.
+
+## Mario never falls fast
+
+**Source diff:** `cheats/patches/mario-falls-slowly.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/mario-falls-slowly.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:12:26
+
+Mario's falling speed stops at about a quarter of normal, so long falls are gentle and don't hurt him.
+
+**Mechanism:** `apply_gravity()` (`src/game/mario_step.c`) lets Mario fall at up to 75 units a frame. The patch stops him at 20, except in a ground pound.
+
+**Evidence:** `check_fall_damage()` only hurts Mario when he falls faster than 55, so these falls do no damage. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Jumps go as high as before, but Mario stays in the air longer.
+- Long jumps, slide kicks and lava bounces have their own limit and don't change.
+
+## Stomps launch Mario very high
+
+**Source diff:** `cheats/patches/stomps-launch-mario-very-high.diff`
+**Changes:** ROM `0x0000A2EC: 3C0641F0 → 3C0642A0`, `0x0000A444: 3C0641F0 → 3C0642A0`.
+Built on the Mac with the base cheat (`untagged/stomps-launch-mario-very-high.z64`). No single-cheat BPS
+was made.
+**Recorded:** 2026-12-18 18:12:26
+
+Jumping on an enemy sends Mario about 7 times as high as normal.
+
+**Mechanism:** This is the SM64 version of the SMW cheat with the same name. A stomp calls `bounce_off_object(m, o, 30.0f)` (`src/game/interaction.c`), which sets Mario's upward speed. The patch uses `80.0f` in `interact_bounce_top()` and `interact_hit_from_below()`.
+
+**Evidence:** 80 is the speed the game already uses for enemies that send Mario twirling. With gravity 4 it is about 800 units high, under the 1150 units where falls start to hurt. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Landing lower than the enemy can still end in fall damage.
+- Bouncing on boxes doesn't change.
+
+## Stomps don't hurt enemies
+
+**Source diff:** `cheats/patches/stomps-dont-hurt-enemies.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/stomps-dont-hurt-enemies.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:12:26
+
+Mario bounces off enemies, but they just keep going.
+
+**Mechanism:** This is the SM64 version of the SMW cheat with the same name. `interact_bounce_top()` and `interact_hit_from_below()` (`src/game/interaction.c`) call `attack_object()`, which tells the enemy it was hit. The patch skips that call for a stomp.
+
+**Evidence:** `INT_HIT_FROM_ABOVE` is only a plain jump on top. A ground pound is a different type. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Ground pounds, punches, kicks and slides still work, so Wiggler can still be beaten with ground pounds.
+- Bullies and boxes use other code and don't change.
+
+## Punches and kicks don't hurt enemies
+
+**Source diff:** `cheats/patches/punches-and-kicks-dont-hurt-enemies.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/punches-and-kicks-dont-hurt-enemies.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:12:26
+
+Punches and kicks push Mario back, but enemies don't notice them.
+
+**Mechanism:** `interact_bounce_top()` and `interact_hit_from_below()` (`src/game/interaction.c`) call `attack_object()`, which tells the enemy it was hit. The patch skips that call for punches, kicks and trips.
+
+**Evidence:** Slide kicks and fast dives are other types (`INT_SLIDE_KICK`, `INT_FAST_ATTACK_OR_SHELL`) and still work, like stomps. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Eyerok's hands use the same code, so punches and jump kicks can't beat Eyerok.
+- Bullies, Spinies and boxes use other code and don't change.
+- An enemy that isn't knocked away can touch Mario right after and hurt him.
+
+## Nothing can take Mario's cap
+
+**Source diff:** `cheats/patches/nothing-takes-marios-cap.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/nothing-takes-marios-cap.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:12:26
+
+Klepto, Ukiki, wind and Mr. Blizzard can't take Mario's cap.
+
+**Mechanism:** The patch turns off the two places that remove the cap (`src/game/interaction.c`): `mario_blow_off_cap()`, for strong wind, and `mario_lose_cap_to_enemy()`, for Klepto and Ukiki.
+
+**Evidence:** These functions have no other callers. When the second one returns `FALSE`, Klepto and Ukiki act as if Mario had no cap on. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- A cap that is already lost stays lost until you get it back.
+- Mario still gets blown away and hurt as before.
+
+## Every course starts with the Wing Cap on
+
+**Source diff:** `cheats/patches/every-course-starts-with-the-wing-cap.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/every-course-starts-with-the-wing-cap.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:12:26
+
+Mario has the Wing Cap for the first minute of each of the 15 main courses.
+
+**Mechanism:** `set_mario_initial_cap_powerup()` (`src/game/level_update.c`) puts a cap on Mario in the three cap courses. The patch adds the 15 main courses: Wing Cap, timer 1800.
+
+**Evidence:** 1800 is a minute at 30 frames a second. `COURSE_IS_MAIN_COURSE()` is the game's own check for the 15 main courses, so the castle and the Bowser courses don't change. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- The cap music plays instead of the course music for that minute.
+- Warps inside a course can give a new cap, because they use the same code.
+- It works before the Wing Cap switch is pressed.
+
+## Bullies stand still
+
+**Source diff:** `cheats/patches/bullies-stand-still.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/bullies-stand-still.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:12:26
+
+Bullies stay in one place and don't turn toward you while they stand at home.
+
+**Mechanism:** This is the SM64 version of the SMW cheat "Every Chargin' Chuck stands there and does nothing". The patch sets the speeds in `bully_act_chase_mario()` and in the patrol code (`src/game/behaviors/bully.inc.c`) to 0.
+
+**Evidence:** All five speeds are in this file: two patrol speeds (5) and the chase speeds (3, 20 and 30). `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- They still play their walking animation.
+- They turn toward Mario when he is close.
+- Mario can still push them into the lava.
+- Touching one still knocks Mario back.
+
+## Bullies charge three times as fast
+
+**Source diff:** `cheats/patches/bullies-charge-three-times-faster.diff`
+**Changes:** ROM `0x000A6328: 3C0141A0 → 3C014270`, `0x000A636C: 3C0141F0 → 3C0142B4`.
+Built on the Mac with the base cheat (`untagged/bullies-charge-three-times-faster.z64`). No single-cheat BPS
+was made.
+**Recorded:** 2026-12-18 18:12:26
+
+Bullies run at Mario three times as fast.
+
+**Mechanism:** This is the SM64 version of the SMW cheat "Chargin' Chuck charges at 3x speed". `bully_act_chase_mario()` (`src/game/behaviors/bully.inc.c`) uses speed 20 for small Bullies and 30 for big ones. The patch uses 60 and 90.
+
+**Evidence:** The hit code uses the Bully's speed, so its hits should push Mario harder too. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Fast Bullies may run off the edge into the lava by themselves.
+
+## A stomped Goomba splits into two tiny Goombas
+
+**Source diff:** `cheats/patches/a-stomped-goomba-splits-into-two-tiny-goombas.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/a-stomped-goomba-splits-into-two-tiny-goombas.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-18 18:12:26
+
+Jump on a normal Goomba and a tiny one appears on each side of it.
+
+**Mechanism:** This is the SM64 version of the SMW cheat "Chargin' Chuck splits when stomped". `bhv_goomba_update()` (`src/game/behaviors/goomba.inc.c`) gets the attack type from `obj_handle_attacks()`. When it is a stomp on a normal-size Goomba, the patch spawns two tiny Goombas, 150 units to each side.
+
+**Evidence:** Each tiny Goomba is made its own parent, so it doesn't change which Goombas of a group count as beaten. Goombas placed alone in a level work the same way. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Tiny Goombas don't split, and neither do the huge ones.
+- Punches, kicks and ground pounds don't split a Goomba.
+- Next to a wall, a tiny Goomba can appear inside the wall.

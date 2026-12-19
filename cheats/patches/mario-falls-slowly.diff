@@ -1,0 +1,15 @@
+diff --git a/src/game/mario_step.c b/src/game/mario_step.c
+index 9f442fc..7f70b0c 100644
+--- a/src/game/mario_step.c
++++ b/src/game/mario_step.c
+@@ -574,6 +574,10 @@ void apply_gravity(struct MarioState *m) {
+         }
+     } else {
+         m->vel[1] -= 4.0f;
++        // Cheat: Mario falls at 20 units a frame at most, except in a ground pound.
++        if (m->vel[1] < -20.0f && m->action != ACT_GROUND_POUND) {
++            m->vel[1] = -20.0f;
++        }
+         if (m->vel[1] < -75.0f) {
+             m->vel[1] = -75.0f;
+         }

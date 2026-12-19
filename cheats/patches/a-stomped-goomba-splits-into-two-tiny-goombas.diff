@@ -1,0 +1,37 @@
+diff --git a/src/game/behaviors/goomba.inc.c b/src/game/behaviors/goomba.inc.c
+index b0e5538..6f7c985 100644
+--- a/src/game/behaviors/goomba.inc.c
++++ b/src/game/behaviors/goomba.inc.c
+@@ -266,6 +266,9 @@ void bhv_goomba_update(void) {
+     // PARTIAL_UPDATE
+ 
+     f32 animSpeed;
++    s32 attackType;
++    s32 i;
++    struct Object *tinyGoomba;
+ 
+     if (obj_update_standard_actions(o->oGoombaScale)) {
+         // If this goomba has a spawner and mario moved away from the spawner, unload
+@@ -303,9 +306,20 @@ void bhv_goomba_update(void) {
+         // without harming it (e.g. by punching it), the goomba will be marked as dead
+         // and will not respawn if Mario leaves and re-enters the spawner's radius
+         // even though the goomba isn't actually dead.
+-        if (obj_handle_attacks(&sGoombaHitbox, GOOMBA_ACT_ATTACKED_MARIO,
+-                               sGoombaAttackHandlers[o->oGoombaSize & 1])) {
++        attackType = obj_handle_attacks(&sGoombaHitbox, GOOMBA_ACT_ATTACKED_MARIO,
++                                        sGoombaAttackHandlers[o->oGoombaSize & 1]);
++        if (attackType != 0) {
+             mark_goomba_as_dead();
++
++            // Cheat: a stomped normal Goomba leaves two tiny ones, one on each side.
++            if (o->oGoombaSize == GOOMBA_SIZE_REGULAR && attackType == ATTACK_FROM_ABOVE) {
++                for (i = -150; i <= 150; i += 300) {
++                    tinyGoomba = spawn_object_relative(GOOMBA_SIZE_TINY, i, 0, 0, o, MODEL_GOOMBA,
++                                                       bhvGoomba);
++                    // Its own parent, so it doesn't count as one of a group.
++                    tinyGoomba->parentObj = tinyGoomba;
++                }
++            }
+         }
+ 
+         cur_obj_move_standard(-78);

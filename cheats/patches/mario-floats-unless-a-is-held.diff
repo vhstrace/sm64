@@ -1,0 +1,14 @@
+diff --git a/src/game/mario_step.c b/src/game/mario_step.c
+index 9f442fc..7cf9525 100644
+--- a/src/game/mario_step.c
++++ b/src/game/mario_step.c
+@@ -573,7 +573,8 @@ void apply_gravity(struct MarioState *m) {
+             }
+         }
+     } else {
+-        m->vel[1] -= 4.0f;
++        // Cheat: gravity is 4 times weaker while A is not held.
++        m->vel[1] -= (m->input & INPUT_A_DOWN) ? 4.0f : 1.0f;
+         if (m->vel[1] < -75.0f) {
+             m->vel[1] = -75.0f;
+         }

@@ -1,0 +1,16 @@
+diff --git a/src/game/game_init.c b/src/game/game_init.c
+index 89da5bf..8d0abba 100644
+--- a/src/game/game_init.c
++++ b/src/game/game_init.c
+@@ -693,6 +693,11 @@ void thread5_game_loop(UNUSED void *arg) {
+ 
+         display_and_vsync();
+ 
++        // Cheat: L turns the debug text on and off.
++        if (gPlayer1Controller->buttonPressed & L_TRIG) {
++            gShowDebugText ^= 1;
++        }
++
+         // when debug info is enabled, print the "BUF %d" information.
+         if (gShowDebugText) {
+             // subtract the end of the gfx pool with the display list to obtain the

@@ -1,0 +1,19 @@
+diff --git a/src/game/level_update.c b/src/game/level_update.c
+index a6186c3..af4b52d 100644
+--- a/src/game/level_update.c
++++ b/src/game/level_update.c
+@@ -300,6 +300,14 @@ void set_mario_initial_cap_powerup(struct MarioState *m) {
+             m->flags |= MARIO_VANISH_CAP | MARIO_CAP_ON_HEAD;
+             m->capTimer = 600;
+             break;
++
++        // Cheat: the 15 main courses start with the Wing Cap.
++        default:
++            if (COURSE_IS_MAIN_COURSE(gCurrCourseNum)) {
++                m->flags |= MARIO_WING_CAP | MARIO_CAP_ON_HEAD;
++                m->capTimer = 1800;
++            }
++            break;
+     }
+ }
+ 

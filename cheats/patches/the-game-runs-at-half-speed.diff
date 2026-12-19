@@ -1,0 +1,14 @@
+diff --git a/src/game/game_init.c b/src/game/game_init.c
+index 89da5bf..4c3899f 100644
+--- a/src/game/game_init.c
++++ b/src/game/game_init.c
+@@ -373,6 +373,9 @@ void display_and_vsync(void) {
+     osViSwapBuffer((void *) PHYSICAL_TO_VIRTUAL(gPhysicalFramebuffers[sRenderedFramebuffer]));
+     profiler_log_thread5_time(THREAD5_END);
+     osRecvMesg(&gGameVblankQueue, &gMainReceivedMesg, OS_MESG_BLOCK);
++    // Cheat: wait for two more screen refreshes, so each frame takes 4.
++    osRecvMesg(&gGameVblankQueue, &gMainReceivedMesg, OS_MESG_BLOCK);
++    osRecvMesg(&gGameVblankQueue, &gMainReceivedMesg, OS_MESG_BLOCK);
+     if (++sRenderedFramebuffer == 3) {
+         sRenderedFramebuffer = 0;
+     }

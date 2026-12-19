@@ -1,0 +1,15 @@
+diff --git a/src/game/interaction.c b/src/game/interaction.c
+index ea6e455..97c738a 100644
+--- a/src/game/interaction.c
++++ b/src/game/interaction.c
+@@ -1779,7 +1779,9 @@ void check_kick_or_punch_wall(struct MarioState *m) {
+ 
+ void mario_process_interactions(struct MarioState *m) {
+     sDelayInvincTimer = FALSE;
+-    sInvulnerable = (m->action & ACT_FLAG_INVULNERABLE) || m->invincTimer != 0;
++    // Cheat: Mario is also safe while L is held.
++    sInvulnerable = (m->action & ACT_FLAG_INVULNERABLE) || m->invincTimer != 0
++                    || (m->controller->buttonDown & L_TRIG);
+ 
+     if (!(m->action & ACT_FLAG_INTANGIBLE) && m->collidedObjInteractTypes != 0) {
+         s32 i;

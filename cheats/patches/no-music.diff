@@ -1,0 +1,16 @@
+diff --git a/src/audio/external.c b/src/audio/external.c
+index a5140d7..0d67d83 100644
+--- a/src/audio/external.c
++++ b/src/audio/external.c
+@@ -1749,6 +1749,11 @@ static void seq_player_play_sequence(u8 player, u8 seqId, u16 arg2) {
+     }
+ #else
+ 
++    // Cheat: only the sound effects player gets a sequence.
++    if (player != SEQ_PLAYER_SFX) {
++        return;
++    }
++
+     gSequencePlayers[player].seqVariation = seqId & SEQ_VARIATION;
+     load_sequence(player, seqId & SEQ_BASE_ID, 0);
+ 

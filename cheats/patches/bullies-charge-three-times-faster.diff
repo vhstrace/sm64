@@ -1,0 +1,19 @@
+diff --git a/src/game/behaviors/bully.inc.c b/src/game/behaviors/bully.inc.c
+index 4b252ab..9a65b31 100644
+--- a/src/game/behaviors/bully.inc.c
++++ b/src/game/behaviors/bully.inc.c
+@@ -80,12 +80,12 @@ void bully_act_chase_mario(void) {
+         o->oForwardVel = 3.0;
+         obj_turn_toward_object(o, gMarioObject, 16, 0x1000);
+     } else if (o->oBhvParams2ndByte == BULLY_BP_SIZE_SMALL) {
+-        o->oForwardVel = 20.0;
++        o->oForwardVel = 60.0; // Cheat: was 20.0
+         if (o->oTimer > 30) {
+             o->oTimer = 0;
+         }
+     } else {
+-        o->oForwardVel = 30.0;
++        o->oForwardVel = 90.0; // Cheat: was 30.0
+         if (o->oTimer > 35) {
+             o->oTimer = 0;
+         }

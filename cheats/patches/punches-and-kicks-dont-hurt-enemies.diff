@@ -1,0 +1,28 @@
+diff --git a/src/game/interaction.c b/src/game/interaction.c
+index ea6e455..8d045da 100644
+--- a/src/game/interaction.c
++++ b/src/game/interaction.c
+@@ -1335,7 +1335,10 @@ u32 interact_hit_from_below(struct MarioState *m, UNUSED u32 interactType, struc
+ #if ENABLE_RUMBLE
+         queue_rumble_data(5, 80);
+ #endif
+-        attack_object(o, interaction);
++        // Cheat: a punch, kick or trip pushes Mario back, but the enemy isn't told about it.
++        if (!(interaction & (INT_PUNCH | INT_KICK | INT_TRIP))) {
++            attack_object(o, interaction);
++        }
+         bounce_back_from_attack(m, interaction);
+ 
+         if (interaction & INT_HIT_FROM_BELOW) {
+@@ -1377,7 +1380,10 @@ u32 interact_bounce_top(struct MarioState *m, UNUSED u32 interactType, struct Ob
+ #if ENABLE_RUMBLE
+         queue_rumble_data(5, 80);
+ #endif
+-        attack_object(o, interaction);
++        // Cheat: a punch, kick or trip pushes Mario back, but the enemy isn't told about it.
++        if (!(interaction & (INT_PUNCH | INT_KICK | INT_TRIP))) {
++            attack_object(o, interaction);
++        }
+         bounce_back_from_attack(m, interaction);
+ 
+         if (interaction & INT_HIT_FROM_ABOVE) {
