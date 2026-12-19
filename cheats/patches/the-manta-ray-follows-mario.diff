@@ -1,0 +1,17 @@
+diff --git a/src/game/behaviors/manta_ray.inc.c b/src/game/behaviors/manta_ray.inc.c
+index f8c61d4..3b3fa78 100644
+--- a/src/game/behaviors/manta_ray.inc.c
++++ b/src/game/behaviors/manta_ray.inc.c
+@@ -51,8 +51,10 @@ static void manta_ray_move(void) {
+     //! Uninitialized parameter, but the parameter is unused in the called function
+     pathStatus = cur_obj_follow_path(pathStatus);
+ 
+-    o->oMantaTargetYaw   = o->oPathedTargetYaw;
+-    o->oMantaTargetPitch = o->oPathedTargetPitch;
++    // Cheat: turn toward Mario, not toward the next point of the path.
++    o->oMantaTargetYaw   = obj_angle_to_object(o, gMarioObject);
++    o->oMantaTargetPitch = atan2s(lateral_dist_between_objects(o, gMarioObject),
++                                  o->oPosY - gMarioObject->oPosY);
+     o->oForwardVel = 10.0f;
+ 
+     o->oMoveAngleYaw   = approach_s16_symmetric(o->oMoveAngleYaw, o->oMantaTargetYaw, 0x80);

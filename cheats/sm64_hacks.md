@@ -4121,3 +4121,198 @@ the base cheat.
 - Not tested.
 - Too many objects can fill all 240 slots and freeze the game.
 - In a level that hasn't loaded the model, the object can be invisible.
+
+## Water currents pull Mario the other way
+
+**Source diff:** `cheats/patches/water-currents-pull-mario-the-other-way.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/water-currents-pull-mario-the-other-way.z64`).
+ROM `0x0002B5A4: 46122180 → 46122181`.
+ROM `0x0002B5D4: 46102480 → 46102481`.
+No single-cheat BPS was made.
+**Recorded:** 2026-12-19 05:58:02
+
+Moving water pushes Mario against its flow, so streams carry him back to where they come from.
+
+**Mechanism:** `apply_water_current()` (`src/game/mario_actions_submerged.c`) adds the current's speed (28, 12, 8 or 4, from `sWaterCurrentSpeeds`) to Mario's step, in the direction stored in the floor. The patch subtracts it: two `add.s` become `sub.s`.
+
+**Evidence:** The table is read only here, and only over a floor of type `SURFACE_FLOWING_WATER`. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Whirlpools don't change. They use other code in the same function.
+- The water still looks like it flows the normal way.
+- It works together with "Water currents push as hard as your coin count", which changes another line.
+
+## Moving sand pushes Mario the other way
+
+**Source diff:** `cheats/patches/moving-sand-pushes-mario-the-other-way.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/moving-sand-pushes-mario-the-other-way.z64`).
+ROM `0x000107B8: 46109100 → 46109101`.
+ROM `0x000107E4: 460a9400 → 460a9401`.
+No single-cheat BPS was made.
+**Recorded:** 2026-12-19 05:58:03
+
+Flowing quicksand pushes Mario against its flow.
+
+**Mechanism:** `mario_update_moving_sand()` (`src/game/mario_step.c`) adds the sand's speed (12, 8, 4 or 0, from `sMovingSandSpeeds`) to Mario's speed, in the direction stored in the floor. The patch subtracts it: two `add.s` become `sub.s`.
+
+**Evidence:** The table is read only here. The function checks for the four moving quicksand floor types. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Sand that kills at once still kills.
+- The sand still looks like it flows the normal way.
+- It works together with "Quicksand pushes as hard as your coin count", which changes another line.
+
+## Tick Tock Clock belts run backwards and fast
+
+**Source diff:** `cheats/patches/tick-tock-clock-belts-run-backwards-and-fast.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/tick-tock-clock-belts-run-backwards-and-fast.z64`).
+ROM `0x000EDA94: 00320064 → ff6afed4`.
+ROM `0x000EDA98: 00000000 → 0000ff6a`.
+No single-cheat BPS was made.
+**Recorded:** 2026-12-19 05:58:04
+
+The moving belts in Tick Tock Clock run the other way, three times as fast. They also run when the clock is stopped.
+
+**Mechanism:** `sTTCTreadmillSpeeds` (`src/game/behaviors/ttc_treadmill.inc.c`) holds one speed for each clock setting. The patch changes slow from 50 to -150, fast from 100 to -300, and stopped from 0 to -150.
+
+**Evidence:** The number is also the scrolling speed of the belt's picture, so the picture matches. The random setting already uses negative speeds (-50), so running backwards is something the game allows. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- With the random setting (enter the clock when the long hand is at 6) the belts don't change.
+- At the fast setting a belt moves about 25 units a frame, so Mario can be thrown off.
+
+## The Tick Tock Clock hand sweeps backwards
+
+**Source diff:** `cheats/patches/the-tick-tock-clock-hand-sweeps-backwards.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/the-tick-tock-clock-hand-sweeps-backwards.z64`).
+ROM `0x000EDAE4: fbbcf334 → 4000f334`.
+No single-cheat BPS was made.
+**Recorded:** 2026-12-19 05:58:05
+
+The big clock hand inside Tick Tock Clock turns the other way, a quarter of a circle at a time, instead of in small ticks.
+
+**Mechanism:** `sTTC2DRotatorSpeeds[0]` (`src/game/behaviors/ttc_2d_rotator.inc.c`) is how far the hand turns each time: `-0x444` (6 degrees). The patch makes it `0x4000` (90 degrees, the other way). The hand moves `0xC8` a frame, so each quarter takes about 82 frames.
+
+**Evidence:** The second value is for the flat cogs, which are only for looks. It doesn't change. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- The wait between turns is shorter than a quarter turn, so on the slow and fast settings the hand almost never stops.
+- With the clock stopped, the hand still doesn't move.
+- On the random setting the hand still changes direction at random, but its usual direction is the new one.
+
+## Tick Tock Clock spinners turn much faster
+
+**Source diff:** `cheats/patches/tick-tock-clock-spinners-turn-much-faster.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/tick-tock-clock-spinners-turn-much-faster.z64`).
+ROM `0x000EDAF8: 00c80258 → 03e80708`.
+ROM `0x000EDAFC: 00c80000 → 03e803e8`.
+No single-cheat BPS was made.
+**Recorded:** 2026-12-19 05:58:06
+
+The long turning platforms in Tick Tock Clock turn five times as fast on the slow setting and three times as fast on the fast one. They also turn when the clock is stopped.
+
+**Mechanism:** `sTTCSpinnerSpeeds` (`src/game/behaviors/ttc_spinner.inc.c`) holds one speed for each clock setting: 200, 600, 200 and 0. The patch makes them 1000, 1800, 1000 and 1000.
+
+**Evidence:** `bhv_ttc_spinner_update()` reads the table every frame and adds the speed to the platform's angle. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Mario may not stay on a platform that turns this fast, so parts of the level can be much harder.
+- On the random setting the platforms still stop for a moment and change direction.
+
+## Every Goomba is a random size
+
+**Source diff:** `cheats/patches/every-goomba-is-a-random-size.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/every-goomba-is-a-random-size.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-19 05:58:07
+
+Each Goomba gets its own size when it appears, from very small (0.4) to bigger than a huge Goomba (4.0). A normal one is 1.5 and a huge one is 3.5.
+
+**Mechanism:** `bhv_goomba_init()` (`src/game/behaviors/goomba.inc.c`) takes the size from `sGoombaProperties`. The patch uses `0.4f + 3.6f * random_float()` instead.
+
+**Evidence:** The game uses the same number for the Goomba's walking speed, jump height and gravity, so big ones also run faster and jump higher. `random_float()` gives 0 to 1. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- A Goomba gets a new size each time it loads again.
+- Damage, sound and how it dies still come from its real kind. A big one that was a normal Goomba dies from one punch.
+- The touch area grows or shrinks with the Goomba.
+
+## Tiny and huge Goombas swap places
+
+**Source diff:** `cheats/patches/tiny-and-huge-goombas-swap-places.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/tiny-and-huge-goombas-swap-places.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-19 05:58:08
+
+Where the game has a tiny Goomba there is a huge one, and where it has a huge Goomba there is a tiny one. Most of them are on Tiny-Huge Island.
+
+**Mechanism:** `bhv_goomba_init()` (`src/game/behaviors/goomba.inc.c`) reads the kind from the object's settings: 0 normal, 1 huge, 2 tiny. The patch turns 1 into 2 and 2 into 1.
+
+**Evidence:** The size, sound, damage and the way it dies all come from this one number, so each Goomba is a full huge or tiny one. The bits that remember which Goombas of a group are dead are stored somewhere else and don't change. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Normal Goombas don't change.
+- Ground-pound a huge one for a blue coin, as usual.
+- A huge Goomba in a narrow place may get stuck or fall off.
+- It can't be used with "Every Goomba is a random size"'s diff without merging them by hand, since the two change lines next to each other.
+
+## The manta ray follows Mario
+
+**Source diff:** `cheats/patches/the-manta-ray-follows-mario.diff`
+**Changes:** built on the Mac with the base cheat (`untagged/the-manta-ray-follows-mario.z64`).
+The patch changes the code size, so the functions after it move. No
+single-cheat BPS was made.
+**Recorded:** 2026-12-19 05:58:09
+
+The manta ray in Dire, Dire Docks leaves its path and swims after Mario, up and down too. It still leaves its water rings behind.
+
+**Mechanism:** `manta_ray_move()` (`src/game/behaviors/manta_ray.inc.c`) turns the ray toward the next point of `sMantaRayTraj`. The patch turns it toward Mario instead, with the same turning speed and swimming speed.
+
+**Evidence:** The up and down angle uses the same formula as `cur_obj_follow_path()` (`src/game/object_helpers.c`), with Mario's position in place of the path's point. `git apply --check` passes against `master`, and it builds with
+the base cheat.
+
+**Revisions:** US (rev 0) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- The ray goes through walls and the ground, as it has no collision. It can also leave the water if Mario does.
+- It turns slowly, so it often swims in circles around Mario.
+- The star for 5 rings still appears at its normal place. The rings may be easier or harder to get.

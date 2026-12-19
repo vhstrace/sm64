@@ -1,0 +1,13 @@
+diff --git a/src/game/behaviors/ttc_2d_rotator.inc.c b/src/game/behaviors/ttc_2d_rotator.inc.c
+index a439965..805a82a 100644
+--- a/src/game/behaviors/ttc_2d_rotator.inc.c
++++ b/src/game/behaviors/ttc_2d_rotator.inc.c
+@@ -9,7 +9,7 @@
+  * Speeds for the hand and the 2D cog, respectively. Negative because clockwise.
+  */
+ static s16 sTTC2DRotatorSpeeds[] = {
+-    -0x444,
++    0x4000,
+     -0xCCC,
+ };
+ 

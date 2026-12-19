@@ -1,0 +1,18 @@
+diff --git a/src/game/behaviors/ttc_treadmill.inc.c b/src/game/behaviors/ttc_treadmill.inc.c
+index f2025e5..545a56b 100644
+--- a/src/game/behaviors/ttc_treadmill.inc.c
++++ b/src/game/behaviors/ttc_treadmill.inc.c
+@@ -15,10 +15,10 @@ static Collision const *sTTCTreadmillCollisionModels[] = {
+ };
+ 
+ static s16 sTTCTreadmillSpeeds[] = {
+-    /* TTC_SPEED_SLOW    */ 50,
+-    /* TTC_SPEED_FAST    */ 100,
++    /* TTC_SPEED_SLOW    */ -150,
++    /* TTC_SPEED_FAST    */ -300,
+     /* TTC_SPEED_RANDOM  */ 0,
+-    /* TTC_SPEED_STOPPED */ 0,
++    /* TTC_SPEED_STOPPED */ -150,
+ };
+ 
+ extern s16 ttc_movtex_tris_big_surface_treadmill[];

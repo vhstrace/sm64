@@ -1,0 +1,13 @@
+diff --git a/src/game/behaviors/goomba.inc.c b/src/game/behaviors/goomba.inc.c
+index b0e5538..1e9e728 100644
+--- a/src/game/behaviors/goomba.inc.c
++++ b/src/game/behaviors/goomba.inc.c
+@@ -108,7 +108,7 @@ void bhv_goomba_triplet_spawner_update(void) {
+ void bhv_goomba_init(void) {
+     o->oGoombaSize = o->oBhvParams2ndByte & GOOMBA_BP_SIZE_MASK;
+ 
+-    o->oGoombaScale = sGoombaProperties[o->oGoombaSize].scale;
++    o->oGoombaScale = 0.4f + 3.6f * random_float();
+     o->oDeathSound = sGoombaProperties[o->oGoombaSize].deathSound;
+ 
+     obj_set_hitbox(o, &sGoombaHitbox);

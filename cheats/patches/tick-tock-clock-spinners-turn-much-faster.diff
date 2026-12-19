@@ -1,0 +1,19 @@
+diff --git a/src/game/behaviors/ttc_spinner.inc.c b/src/game/behaviors/ttc_spinner.inc.c
+index 7ebc3f8..3796f28 100644
+--- a/src/game/behaviors/ttc_spinner.inc.c
++++ b/src/game/behaviors/ttc_spinner.inc.c
+@@ -7,10 +7,10 @@
+  * Spinner speeds on each setting.
+  */
+ static s16 sTTCSpinnerSpeeds[] = {
+-    /* TTC_SPEED_SLOW    */ 200,
+-    /* TTC_SPEED_FAST    */ 600,
+-    /* TTC_SPEED_RANDOM  */ 200,
+-    /* TTC_SPEED_STOPPED */ 0,
++    /* TTC_SPEED_SLOW    */ 1000,
++    /* TTC_SPEED_FAST    */ 1800,
++    /* TTC_SPEED_RANDOM  */ 1000,
++    /* TTC_SPEED_STOPPED */ 1000,
+ };
+ 
+ /**
